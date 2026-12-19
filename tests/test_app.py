@@ -119,6 +119,28 @@ def test_filter_public_insights_excludes_private():
     assert public_insights[0]["id"] == "INS-1"
 
 
+def test_filter_public_insights_blocks_indirect_private_record_leaks():
+    insights = [
+        {
+            "id": "INS-1",
+            "title": "Deep work mornings",
+            "finding": "Protected mornings boosted velocity.",
+            "evidence": ["REC-006 (2026-04-12): Velocity increased 22%"],
+            "private": False,
+        },
+        {
+            "id": "INS-2",
+            "title": "Stress and sleep warning",
+            "finding": "Elevated blood pressure reported during intense sprints.",
+            "evidence": ["REC-004 (2026-03-03): Doctor visit"],
+            "private": False,
+        },
+    ]
+    public_insights, excluded = filter_public_insights(insights, private_record_ids={"REC-004"})
+    assert excluded == 1
+    assert [i["id"] for i in public_insights] == ["INS-1"]
+
+
 def test_format_records_respects_30k_char_budget():
     big_records = [
         {"id": f"REC-{i:03d}", "source": "log.txt", "content": "A" * 1000}

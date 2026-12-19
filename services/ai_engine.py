@@ -348,9 +348,19 @@ def run_export_plan_and_story(
     summary: str = "",
 ) -> dict[str, Any]:
     """Generate Next-Year Plan (full insights) and Shareable Story (strictly public data)."""
-    # Backend-enforced privacy boundary: private records & insights NEVER enter the story prompt
+    # Backend-enforced privacy boundary: private records AND any insights citing them
+    # NEVER enter the shareable story prompt.
     public_records, excluded_records_count = filter_public_records(records)
-    public_insights, excluded_insights_count = filter_public_insights(insights)
+    public_ids = {str(r.get("id", "")).strip() for r in public_records if r.get("id")}
+    private_record_ids = {
+        str(r.get("id", "")).strip()
+        for r in records
+        if isinstance(r, dict) and r.get("id") and str(r.get("id", "")).strip() not in public_ids
+    }
+    public_insights, excluded_insights_count = filter_public_insights(
+        insights,
+        private_record_ids=private_record_ids,
+    )
 
     public_records_text, _ = format_records_for_prompt(public_records, max_chars=MAX_PROMPT_CHARS)
     full_insights_text = json.dumps(insights[:20], indent=2)[:10000]

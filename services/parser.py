@@ -224,18 +224,43 @@ def filter_public_records(records: list[dict[str, Any]]) -> tuple[list[dict[str,
     return public_records, excluded_count
 
 
-def filter_public_insights(insights: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
-    """Strictly remove insights marked private=True before shareable story generation."""
+def filter_public_insights(
+    insights: list[dict[str, Any]],
+    private_record_ids: set[str] | None = None,
+) -> tuple[list[dict[str, Any]], int]:
+    """Strictly remove insights marked private=True OR citing any private record ID.
+
+    This prevents indirect privacy leaks where an insight generated during full
+    analysis quotes a record that was later excluded from the shareable story.
+    """
     public_insights: list[dict[str, Any]] = []
     excluded_count = 0
+    blocked_ids = [rid.strip() for rid in (private_record_ids or set()) if rid and rid.strip()]
+    blocked_patterns = [
+        re.compile(rf"\b{re.escape(rid)}\b", flags=re.IGNORECASE) for rid in blocked_ids
+    ]
 
     for insight in insights:
         if not isinstance(insight, dict):
             continue
         if _is_truthy(insight.get("private", False)):
             excluded_count += 1
-        else:
-            public_insights.append(insight)
+            continue
+
+        if blocked_patterns:
+            haystack = " ".join(
+                [
+                    str(insight.get("title", "")),
+                    str(insight.get("finding", "")),
+                    str(insight.get("evidence_note", "")),
+                    " ".join(str(e) for e in (insight.get("evidence") or [])),
+                ]
+            )
+            if any(pat.search(haystack) for pat in blocked_patterns):
+                excluded_count += 1
+                continue
+
+        public_insights.append(insight)
 
     return public_insights, excluded_count
 
