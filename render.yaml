@@ -13,7 +13,5 @@ services:
         value: gpt-4o-mini
       - key: FLASK_DEBUG
         value: "false"
-      - key: AI_RESPONSE_CACHE_TTL_SECONDS
-        value: "300"
       - key: PYTHON_VERSION
         value: 3.12.7

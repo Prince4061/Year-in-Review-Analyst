@@ -44,10 +44,6 @@ def is_truthy(value: Any) -> bool:
     return False
 
 
-# Backwards-compatible private alias for callers of the original module.
-_is_truthy = is_truthy
-
-
 def _clean_label(value: Any, fallback: str) -> str:
     """Keep IDs and source names on one line and within a sane length."""
     cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", str(value or ""))

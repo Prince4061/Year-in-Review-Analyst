@@ -16,8 +16,8 @@ The project is built for the PromptWars **Year-in-Review Analyst** warm-up chall
 | **High Impact** | **Problem Statement Alignment** | Multi-format ingestion, evidence-backed insights, thin-evidence admission, interactive Q&A/pushback, next-year plan, and backend-enforced privacy filtering for shareable stories. |
 | **High Impact** | **Code Quality** | Clear separation between Flask routing, ingestion/privacy (`parser.py`), and GenAI orchestration (`ai_engine.py`). Typed service boundaries, Pydantic schemas, centralized error handling, and Ruff-clean Python. |
 | **Medium Impact** | **Security** | API-key isolation, strict input and upload limits, file-extension whitelist, prompt-injection boundary, safe error messages, strict CSP and security headers, `no-store` API responses, and debug defaulting to off. |
-| **Medium Impact** | **Efficiency** | Deterministic routing with one structured GenAI call per specialist, parallel plan/story calls, reusable model clients, a bounded TTL response cache, compact bounded prompts, in-place frontend privacy updates, local static assets, and a threaded Gunicorn worker. |
-| **Low Impact** | **Testing** | 93 automated tests covering parser edge cases, privacy, prompt budgets, specialist call counts, response-cache reuse/TTL, parallel export, API validation, upload limits, security headers, accessible markup, and GitHub Actions CI. |
+| **Medium Impact** | **Efficiency** | Deterministic routing with one structured GenAI call per specialist, one public-only export call returning both plan and story, reusable model clients, compact bounded prompts, in-place frontend privacy updates, local static assets, and a threaded Gunicorn worker. |
+| **Low Impact** | **Testing** | 90 automated tests covering parser edge cases, privacy, prompt budgets, specialist call counts, single-call export, API validation, upload limits, security headers, accessible markup, and GitHub Actions CI. |
 | **Low Impact** | **Accessibility** | Semantic landmarks, skip link, labelled controls, logical headings, live status regions, busy states, preserved keyboard focus, reduced-motion support, and visible focus outlines. |
 
 ---
@@ -30,7 +30,7 @@ The project is built for the PromptWars **Year-in-Review Analyst** warm-up chall
 ### Specialists
 * **`evidence-analyst`** — One structured GenAI call. Extracts Patterns, Turning Points, Blind Spots, and Thin Evidence areas with record-ID citations. The backend downgrades confidence when no known record ID is cited.
 * **`challenge-coach`** — One structured GenAI call. Answers grounded Q&A and handles **Challenge / Reshape** pushback, returning a revised insight with the same ID.
-* **`plan-story-writer`** — Two independent structured GenAI calls. The plan may use all insights. The story receives only backend-filtered public records and insights, and the two calls run in parallel. If nothing is public, the story call is skipped and an honest fallback is returned.
+* **`plan-story-writer`** — One structured GenAI call returns both the plan and story from backend-filtered public records and insights. If nothing is public, the personal plan is generated from all insights and an honest story fallback is returned.
 
 ### Why the original LLM routing layer was removed
 The first iteration wrapped every specialist in a LangChain DeepAgent orchestrator. That added a model round-trip for tool selection and another for the final answer, plus a large dependency tree. Since the task-to-specialist mapping is known deterministically, the orchestrator now routes in Python while each specialist continues to use a real GenAI call. This keeps role separation, reduces latency and token cost, and makes behavior easier to test.
@@ -139,15 +139,14 @@ year-in-review-analyst/
 | `OPENAI_API_KEY` | — | Required. Never committed. |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Any structured-output-capable OpenAI chat model. |
 | `FLASK_DEBUG` | `false` | Keep off outside local debugging. |
-| `AI_RESPONSE_CACHE_TTL_SECONDS` | `300` | Bounded in-memory cache TTL for identical GenAI requests; `0` disables it. |
 | `PORT` | `5000` | Local Flask port. |
 
 ---
 
 ## 7. Non-Functional Requirements
-* **Security**: Strict CSP with no inline script/style, `nosniff`, frame denial, no-referrer, permissions policy, API `no-store`, 2MB request cap, sanitized labels, prompt-injection boundary, safe error messages, and no debug mode by default. The optional response cache is process-local, bounded to 64 entries, hashed by input, and expires after 5 minutes by default.
-* **Efficiency**: One model call per specialist, parallel plan/story, reusable clients, bounded TTL response cache, compact bounded prompts, in-place privacy toggles, local assets, and dependency removal.
-* **Testing**: 93 tests run offline; live smoke and browser flows verified manually without committing provider secrets. CI runs lint and tests.
+* **Security**: Strict CSP with no inline script/style, `nosniff`, frame denial, no-referrer, permissions policy, API `no-store`, 2MB request cap, sanitized labels, prompt-injection boundary, safe error messages, and no debug mode by default. GenAI responses are never persisted or cached.
+* **Efficiency**: One model call per specialist, one public-only export call for both deliverables, reusable clients, compact bounded prompts, in-place privacy toggles, local assets, and dependency removal.
+* **Testing**: 90 tests run offline; live smoke and browser flows verified manually without committing provider secrets. CI runs lint and tests.
 * **Accessibility**: Keyboard-operable controls, focus restoration, semantic labels, live announcements, reduced motion, and WCAG-friendly contrast.
 * **Maintainability**: Service boundaries, typed schemas, centralized validation, Ruff lint/format configuration, and documented frontend build command.
 

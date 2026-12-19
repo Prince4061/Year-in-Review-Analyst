@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import os
 from datetime import timedelta
 from typing import Any
@@ -32,8 +31,6 @@ from services.parser import (
 )
 
 load_dotenv()
-
-logger = logging.getLogger(__name__)
 
 _CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "

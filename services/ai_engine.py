@@ -8,15 +8,10 @@ cutting one model call (and its latency/cost) from every user request.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
 import re
-import threading
-import time
-from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any, Literal, TypeVar
 
@@ -47,9 +42,6 @@ MAX_PLAN_INSIGHT_CHARS = 12_000
 MAX_STORY_RECORD_CHARS = 20_000
 MAX_STORY_INSIGHT_CHARS = 8_000
 _LLM_TIMEOUT_SECONDS = 60
-_RESPONSE_CACHE_TTL_ENV = "AI_RESPONSE_CACHE_TTL_SECONDS"
-_DEFAULT_RESPONSE_CACHE_TTL_SECONDS = 300.0
-_MAX_RESPONSE_CACHE_ENTRIES = 64
 
 
 class AIConfigurationError(RuntimeError):
@@ -173,6 +165,13 @@ class ShareableStory(BaseModel):
     )
 
 
+class ExportBundle(BaseModel):
+    """One structured response containing both export deliverables."""
+
+    plan: NextYearPlan
+    story: ShareableStory
+
+
 # ---------------------------------------------------------------------------
 # Model helpers
 # ---------------------------------------------------------------------------
@@ -223,67 +222,9 @@ def _build_llm(model_name: str, temperature: float) -> ChatOpenAI:
     )
 
 
-_response_cache: OrderedDict[str, tuple[float, BaseModel]] = OrderedDict()
-_response_cache_lock = threading.Lock()
-
-
-def _response_cache_ttl() -> float:
-    """Return the response cache lifetime in seconds (0 disables caching)."""
-    raw = os.getenv(_RESPONSE_CACHE_TTL_ENV)
-    if raw is None:
-        return _DEFAULT_RESPONSE_CACHE_TTL_SECONDS
-    try:
-        return max(0.0, float(raw))
-    except ValueError:
-        return _DEFAULT_RESPONSE_CACHE_TTL_SECONDS
-
-
 def clear_model_cache() -> None:
-    """Clear cached clients and generated responses."""
-    cache_clear = getattr(_build_llm, "cache_clear", None)
-    if callable(cache_clear):
-        cache_clear()
-    with _response_cache_lock:
-        _response_cache.clear()
-
-
-def _structured_cache_key(
-    response_model: type[BaseModel],
-    prompt: str,
-    temperature: float,
-    model_name: str,
-) -> str:
-    """Hash every input that can change a structured model result."""
-    material = "\n".join(
-        [
-            f"{response_model.__module__}.{response_model.__qualname__}",
-            model_name,
-            str(temperature),
-            prompt,
-        ]
-    )
-    return hashlib.sha256(material.encode("utf-8")).hexdigest()
-
-
-def _cache_get(key: str, now: float) -> BaseModel | None:
-    with _response_cache_lock:
-        entry = _response_cache.get(key)
-        if entry is None:
-            return None
-        expires_at, result = entry
-        if expires_at <= now:
-            _response_cache.pop(key, None)
-            return None
-        _response_cache.move_to_end(key)
-        return result
-
-
-def _cache_set(key: str, result: BaseModel, ttl: float, now: float) -> None:
-    with _response_cache_lock:
-        _response_cache[key] = (now + ttl, result)
-        _response_cache.move_to_end(key)
-        while len(_response_cache) > _MAX_RESPONSE_CACHE_ENTRIES:
-            _response_cache.popitem(last=False)
+    """Clear cached clients (useful when configuration changes at runtime)."""
+    _build_llm.cache_clear()
 
 
 def _clip(text: str, limit: int) -> str:
@@ -361,37 +302,19 @@ def _invoke_structured(
     temperature: float,
     llm: Any | None = None,
 ) -> SchemaT:
-    """Make at most one structured-output GenAI call and validate the result.
-
-    Identical specialist inputs reuse a real response for a short, bounded TTL.
-    Injected fake clients are never cached, which keeps tests deterministic.
-    """
-    model_name = _get_model_name()
-    client = llm or _build_llm(model_name, temperature)
-    ttl = _response_cache_ttl() if llm is None else 0.0
-    cache_key = (
-        _structured_cache_key(response_model, prompt, temperature, model_name) if ttl > 0 else None
-    )
-    if cache_key is not None:
-        cached = _cache_get(cache_key, time.monotonic())
-        if cached is not None:
-            return cached.model_copy(deep=True)  # type: ignore[return-value]
-
+    """Make exactly one structured-output GenAI call and validate the result."""
+    client = llm or _build_llm(_get_model_name(), temperature)
     try:
         structured = client.with_structured_output(response_model)
         result = structured.invoke(prompt)
-        validated = (
-            result if isinstance(result, response_model) else response_model.model_validate(result)
-        )
+        if isinstance(result, response_model):
+            return result
+        return response_model.model_validate(result)
     except Exception as exc:  # provider, timeout, validation, or parsing failure
         logger.exception("Structured model call failed for %s", response_model.__name__)
         raise AIServiceError(
             "The AI service could not complete this request. Please try again shortly."
         ) from exc
-
-    if cache_key is not None:
-        _cache_set(cache_key, validated, ttl, time.monotonic())
-    return validated
 
 
 def _clean_question(question: Any) -> str:
@@ -604,14 +527,18 @@ INSIGHTS:
 """
 
 
-def _story_prompt(public_records_text: str, public_insights_text: str) -> str:
-    return f"""You are the `plan-story-writer` specialist, Shareable Story mode, for Year-in-Review Analyst.
+def _export_prompt(public_records_text: str, public_insights_text: str) -> str:
+    return f"""You are the `plan-story-writer` specialist for Year-in-Review Analyst.
 
 {_UNTRUSTED_DATA_GUARD}
 
-Write a warm, honest, concise Year-in-Review story in clean Markdown for peers, a mentor,
-or a team. Include a short heading, highlights, turning points, honest lessons learned,
-and a forward-looking closing.
+Produce BOTH deliverables in one response, using ONLY the public records and public insights
+supplied below:
+1. `plan`: a realistic Next-Year Action Plan with a one-line theme, 3-5 Stop Doing items,
+   3-5 Keep Doing items, and realistic Q1-Q4 milestones (focus + milestone).
+2. `story`: a warm, honest, concise Year-in-Review story in clean Markdown for peers, a mentor,
+   or a team, with a short heading, highlights, turning points, lessons learned, and a
+   forward-looking closing.
 
 STRICT PRIVACY RULES:
 - Use ONLY the public records and public insights supplied below.
@@ -634,10 +561,12 @@ def run_export_plan_and_story(
     *,
     llm: Any | None = None,
 ) -> dict[str, Any]:
-    """Generate the plan and public story with at most two parallel GenAI calls.
+    """Generate both export deliverables with ONE public-only GenAI call.
 
-    The plan may use all insights (it is for the user). The story receives only
-    backend-filtered public records and public insights.
+    Private records and private-citing insights are removed before the prompt is
+    built, so neither the plan nor the story can use sensitive content. If no
+    public evidence exists, the plan is generated privately from all insights and
+    an honest story fallback is returned without wasting a second model call.
     """
     clean_records = _valid_records(records)
     clean_insights = insights if isinstance(insights, list) else []
@@ -653,46 +582,39 @@ def run_export_plan_and_story(
         private_record_ids=private_record_ids,
     )
 
-    public_records_text, _ = format_records_for_prompt(
-        public_records,
-        max_chars=MAX_STORY_RECORD_CHARS,
-    )
-    full_insights_text = _insights_block(
-        clean_insights,
-        max_chars=MAX_PLAN_INSIGHT_CHARS,
-    )
     public_insights_text = _insights_block(
         public_insights,
         max_chars=MAX_STORY_INSIGHT_CHARS,
     )
-
-    plan_prompt = _plan_prompt(full_insights_text, summary)
-    can_write_story = bool(public_records or public_insights)
-    story_prompt = (
-        _story_prompt(public_records_text, public_insights_text) if can_write_story else ""
-    )
-
-    def generate_plan() -> NextYearPlan:
-        return _invoke_structured(NextYearPlan, plan_prompt, temperature=0.35, llm=llm)
-
-    def generate_story() -> ShareableStory:
-        return _invoke_structured(ShareableStory, story_prompt, temperature=0.35, llm=llm)
-
-    # Plan and story are independent, so overlap their network latency.
-    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="year-review-export") as pool:
-        plan_future = pool.submit(generate_plan)
-        story_future = pool.submit(generate_story) if can_write_story else None
-        plan = plan_future.result().model_dump()
-        if story_future is not None:
-            story = story_future.result().model_dump()
-        else:
-            story = ShareableStory(
-                title="Year in Review",
-                markdown=(
-                    "No records or insights are currently marked shareable. "
-                    "Add public entries or unmark a private item to build your story."
-                ),
-            ).model_dump()
+    if public_records or public_insights:
+        public_records_text, _ = format_records_for_prompt(
+            public_records,
+            max_chars=MAX_STORY_RECORD_CHARS,
+        )
+        bundle = _invoke_structured(
+            ExportBundle,
+            _export_prompt(public_records_text, public_insights_text),
+            temperature=0.35,
+            llm=llm,
+        )
+        plan = bundle.plan.model_dump()
+        story = bundle.story.model_dump()
+    else:
+        # Only the personal plan is generated here; it never enters shareable output.
+        full_insights_text = _insights_block(clean_insights, max_chars=MAX_PLAN_INSIGHT_CHARS)
+        plan = _invoke_structured(
+            NextYearPlan,
+            _plan_prompt(full_insights_text, summary),
+            temperature=0.35,
+            llm=llm,
+        ).model_dump()
+        story = ShareableStory(
+            title="Year in Review",
+            markdown=(
+                "No records or insights are currently marked shareable. "
+                "Add public entries or unmark a private item to build your story."
+            ),
+        ).model_dump()
 
     return {
         "plan": plan,

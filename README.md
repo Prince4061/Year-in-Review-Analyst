@@ -18,12 +18,12 @@ The orchestrator is deterministic Python routing. Each specialist role still use
 Flask API
   ├─ evidence-analyst   → one structured GenAI call
   ├─ challenge-coach    → one structured GenAI call
-  └─ plan-story-writer  → plan call + public-only story call (run in parallel)
+  └─ plan-story-writer  → one public-only call returning plan + story
 ```
 
-This is a deliberate efficiency improvement over the first version, which used LangChain DeepAgents to route each request through an additional LLM tool-selection round-trip. The specialist boundaries and outputs are unchanged, but every request now uses one fewer model call (two fewer for export), imports fewer dependencies, and keeps prompts compact and bounded. See `services/ai_engine.py` for the implementation.
+This is a deliberate efficiency improvement over the first version, which used LangChain DeepAgents to route each request through an additional LLM tool-selection round-trip. Each specialist now makes one structured GenAI call, export returns both deliverables in one call, dependencies are reduced, and prompts stay compact and bounded. See `services/ai_engine.py` for the implementation.
 
-The shareable story has a hard backend privacy boundary: private records are removed first, and any insight that is marked private or cites a private record ID is removed before the story prompt is built. If nothing is shareable, the app returns an honest fallback instead of calling the model.
+The plan and shareable story share a hard backend privacy boundary: private records are removed first, and any insight marked private or citing a private record ID is removed before the export prompt is built. Both outputs therefore use the same public-only evidence. If nothing is shareable, an honest fallback is returned and the personal plan is generated privately without a second shareable-story call.
 
 ## Project Structure
 
@@ -39,7 +39,7 @@ The shareable story has a hard backend privacy boundary: private records are rem
 │   ├── styles.css               # Locally compiled Tailwind CSS (no CDN)
 │   └── favicon.svg
 ├── assets/tailwind.css          # Source for the compiled stylesheet
-├── tests/                       # 93 pytest tests (parser, engine, API, security, markup)
+├── tests/                       # 90 pytest tests (parser, engine, API, security, markup)
 ├── sample_data/
 ├── requirements.txt
 ├── requirements-dev.txt         # runtime requirements + Ruff
@@ -62,7 +62,7 @@ The shareable story has a hard backend privacy boundary: private records are rem
    ```bash
    copy .env.example .env    # macOS/Linux: cp .env.example .env
    ```
-   Set `OPENAI_API_KEY` in `.env`. Keep `FLASK_DEBUG=false` unless you are actively debugging locally. `AI_RESPONSE_CACHE_TTL_SECONDS` defaults to `300` seconds; set it to `0` to disable response caching.
+   Set `OPENAI_API_KEY` in `.env`. Keep `FLASK_DEBUG=false` unless you are actively debugging locally.
 3. **Run the app**
    ```bash
    python app.py
@@ -76,7 +76,7 @@ python -m pytest -q
 python -m ruff check app.py services tests
 ```
 
-For local development tooling use `pip install -r requirements-dev.txt`. The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, response-cache reuse/TTL, parallel export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
+For local development tooling use `pip install -r requirements-dev.txt`. The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, single-call export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
 
 The same checks run in GitHub Actions via `.github/workflows/ci.yml`.
 
@@ -93,8 +93,7 @@ A live browser smoke test was also run against the local server for the full flo
 - Strict CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and cross-origin isolation headers are set centrally.
 - API responses containing personal data use `Cache-Control: no-store`.
 - Frontend rendering uses `createElement` + `textContent`; there is no raw HTML insertion from model output.
-- The app has no database and does not persist user records. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
-- A short-lived process-local response cache (default 5 minutes, max 64 entries) reuses validated GenAI results for identical specialist inputs. Keys are SHA-256 hashes; raw prompts are not stored as keys. Set `AI_RESPONSE_CACHE_TTL_SECONDS=0` to disable it, and use `clear_model_cache()` when clearing caches explicitly. Cache misses always make a live API call.
+- The app has no database and does not persist user records or GenAI responses. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
 
 ## Accessibility
 
@@ -107,12 +106,12 @@ A live browser smoke test was also run against the local server for the full flo
 
 ## Efficiency
 
-- One structured model call per specialist; plan and story calls overlap with `ThreadPoolExecutor`.
+- One structured model call per specialist.
+- Export returns the plan and story in one public-only structured response instead of two model calls.
 - Reusable `ChatOpenAI` clients per model/temperature.
-- Bounded TTL response cache for repeated identical GenAI requests; cache hits return a defensive copy.
 - Compact JSON in prompts, targeted prompt sections, and hard budgets on records, insights, history, and questions.
 - Privacy toggles update only the affected record row or insight card in the DOM instead of rebuilding the whole list.
-- Private-only exports skip the story call instead of asking the model to write from nothing.
+- Private-only exports make one honest private plan call and skip the story call instead of asking the model to invent a story from nothing.
 - Local compiled CSS and static assets replace the runtime Tailwind CDN.
 - Gunicorn uses a threaded worker so slow GenAI requests do not block every other browser request.
 
