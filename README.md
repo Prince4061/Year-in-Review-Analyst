@@ -42,6 +42,9 @@ The shareable story has a hard backend privacy boundary: private records are rem
 ├── tests/                       # 90 pytest tests (parser, engine, API, security, markup)
 ├── sample_data/
 ├── requirements.txt
+├── requirements-dev.txt         # runtime requirements + Ruff
+├── pyproject.toml               # Ruff and pytest settings
+├── .github/workflows/ci.yml     # lint + tests on pushes and pull requests
 ├── render.yaml
 └── Procfile
 ```
@@ -75,6 +78,8 @@ python -m ruff check app.py services tests
 
 The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, parallel export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
 
+The same checks run in GitHub Actions via `.github/workflows/ci.yml`.
+
 A live browser smoke test was also run against the local server for the full flow: sample load, analysis, chat, plan/story export, private-data exclusion, copy/download, keyboard focus retention, and axe accessibility checks.
 
 ## Security and Privacy
@@ -102,8 +107,10 @@ A live browser smoke test was also run against the local server for the full flo
 ## Efficiency
 
 - One structured model call per specialist; plan and story calls overlap with `ThreadPoolExecutor`.
+- Native `json_schema` structured output avoids the extra tool-call wrapper.
 - Reusable `ChatOpenAI` clients per model/temperature.
 - Compact JSON in prompts, targeted prompt sections, and hard budgets on records, insights, history, and questions.
+- Privacy toggles update only the affected record row or insight card in the DOM instead of rebuilding the full list.
 - Private-only exports skip the story call instead of asking the model to write from nothing.
 - Local compiled CSS and static assets replace the runtime Tailwind CDN.
 - Gunicorn uses a threaded worker so slow GenAI requests do not block every other browser request.

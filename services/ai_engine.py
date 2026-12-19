@@ -231,9 +231,7 @@ def _clip(text: str, limit: int) -> str:
 def _compact_insight(item: dict[str, Any]) -> dict[str, Any]:
     """Keep only fields needed by a specialist, reducing prompt tokens."""
     return {
-        key: item[key]
-        for key in _INSIGHT_FIELDS
-        if key in item and item[key] not in (None, "", [])
+        key: item[key] for key in _INSIGHT_FIELDS if key in item and item[key] not in (None, "", [])
     }
 
 
@@ -301,7 +299,7 @@ def _invoke_structured(
     """Make exactly one structured-output GenAI call and validate the result."""
     client = llm or _build_llm(_get_model_name(), temperature)
     try:
-        structured = client.with_structured_output(response_model)
+        structured = client.with_structured_output(response_model, method="json_schema")
         result = structured.invoke(prompt)
         if isinstance(result, response_model):
             return result
@@ -357,7 +355,9 @@ def _downgrade_ungrounded_insights(
         return analysis
 
     citation_pattern = re.compile(
-        r"(?<![A-Za-z0-9_-])(" + "|".join(re.escape(value) for value in ids) + r")(?![A-Za-z0-9_-])",
+        r"(?<![A-Za-z0-9_-])("
+        + "|".join(re.escape(value) for value in ids)
+        + r")(?![A-Za-z0-9_-])",
         flags=re.IGNORECASE,
     )
     for insight in analysis.insights:
@@ -386,7 +386,9 @@ def run_evidence_analysis(
 ) -> dict[str, Any]:
     """Analyze records with one structured GenAI call."""
     clean_records = _valid_records(records)
-    records_text, was_truncated = format_records_for_prompt(clean_records, max_chars=MAX_PROMPT_CHARS)
+    records_text, was_truncated = format_records_for_prompt(
+        clean_records, max_chars=MAX_PROMPT_CHARS
+    )
     if not records_text.strip():
         raise ValueError("No readable record content was provided for analysis.")
 
@@ -481,9 +483,7 @@ RECORDS_END
     result = _invoke_structured(ChallengeResponse, prompt, temperature=0.25, llm=llm)
 
     target_id = (
-        str(target_insight.get("id") or "").strip()
-        if isinstance(target_insight, dict)
-        else ""
+        str(target_insight.get("id") or "").strip() if isinstance(target_insight, dict) else ""
     )
     if target_id and result.updated_insight is not None:
         result.updated_insight.id = target_id

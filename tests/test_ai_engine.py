@@ -10,7 +10,9 @@ import pytest
 from services import ai_engine
 
 
-def _analysis_result(*, evidence: list[str] | None = None, confidence: str = "High") -> ai_engine.AnalysisResult:
+def _analysis_result(
+    *, evidence: list[str] | None = None, confidence: str = "High"
+) -> ai_engine.AnalysisResult:
     return ai_engine.AnalysisResult(
         summary="A grounded summary.",
         insights=[
@@ -28,7 +30,9 @@ def _analysis_result(*, evidence: list[str] | None = None, confidence: str = "Hi
     )
 
 
-def _challenge_result(*, updated: ai_engine.InsightItem | None = None) -> ai_engine.ChallengeResponse:
+def _challenge_result(
+    *, updated: ai_engine.InsightItem | None = None
+) -> ai_engine.ChallengeResponse:
     return ai_engine.ChallengeResponse(
         answer="The evidence points to February.",
         citations=["REC-001"],
@@ -147,7 +151,9 @@ def test_chat_uses_one_structured_call(monkeypatch, sample_records):
     assert result["citations"] == ["REC-001"]
 
 
-def test_chat_preserves_target_id_and_clears_updated_insight_without_target(monkeypatch, sample_records):
+def test_chat_preserves_target_id_and_clears_updated_insight_without_target(
+    monkeypatch, sample_records
+):
     updated = ai_engine.InsightItem(
         id="MODEL-PICKED-ID",
         category="Pattern",
@@ -190,7 +196,10 @@ def test_chat_compacts_insights_and_bounds_history(monkeypatch, sample_records):
         }
     ]
     history = [
-        {"role": "user" if index % 2 == 0 else "assistant", "content": f"turn-{index} " + "H" * 5_000}
+        {
+            "role": "user" if index % 2 == 0 else "assistant",
+            "content": f"turn-{index} " + "H" * 5_000,
+        }
         for index in range(20)
     ]
 
@@ -335,7 +344,9 @@ def test_export_makes_two_parallel_calls_and_keeps_private_data_out_of_story_pro
 
     assert len(calls) == 2
     plan_prompt = next(call["prompt"] for call in calls if call["model"] is ai_engine.NextYearPlan)
-    story_prompt = next(call["prompt"] for call in calls if call["model"] is ai_engine.ShareableStory)
+    story_prompt = next(
+        call["prompt"] for call in calls if call["model"] is ai_engine.ShareableStory
+    )
 
     # The plan is for the user, so it may use all insights.
     assert "INS-DIRECT-PRIVATE" in plan_prompt
