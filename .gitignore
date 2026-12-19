@@ -22,3 +22,10 @@ Thumbs.db
 # Uploads / temp
 uploads/
 *.log
+
+# Local tooling / cache
+.npm-cache/
+.dsh-acl-recovery/
+.benchmarks/
+.ruff_cache/
+artifacts/

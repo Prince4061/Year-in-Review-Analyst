@@ -11,6 +11,14 @@ from typing import Any
 
 ALLOWED_EXTENSIONS = {".csv", ".txt", ".md", ".json"}
 MAX_PROMPT_CHARS = 30_000
+MAX_RECORDS = 600
+MAX_UPLOAD_FILES = 20
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_LABEL_CHARS = 120
+
+# A 2MB upload can contain a single long CSV cell. Raising the stdlib limit
+# prevents csv.Error from turning a valid (if large) entry into a 500 response.
+csv.field_size_limit(MAX_FILE_BYTES)
 
 
 def get_extension(filename: str) -> str:
@@ -25,8 +33,8 @@ def is_allowed_file(filename: str) -> bool:
     return get_extension(filename) in ALLOWED_EXTENSIONS
 
 
-def _is_truthy(value: Any) -> bool:
-    """Safely interpret boolean-like values for privacy flags."""
+def is_truthy(value: Any) -> bool:
+    """Safely interpret boolean-like values such as ``private`` flags."""
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -34,6 +42,21 @@ def _is_truthy(value: Any) -> bool:
     if isinstance(value, str):
         return value.strip().lower() in {"true", "1", "yes", "private", "y"}
     return False
+
+
+# Backwards-compatible private alias for callers of the original module.
+_is_truthy = is_truthy
+
+
+def _clean_label(value: Any, fallback: str) -> str:
+    """Keep IDs and source names on one line and within a sane length."""
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", str(value or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return (cleaned or fallback)[:MAX_LABEL_CHARS]
+
+
+def _clean_content(value: Any) -> str:
+    return str(value or "").replace("\x00", "").strip()
 
 
 def _make_record(
@@ -44,11 +67,34 @@ def _make_record(
 ) -> dict[str, Any]:
     """Create a normalized record dictionary."""
     return {
-        "id": record_id,
-        "source": source,
-        "content": content.strip(),
+        "id": _clean_label(record_id, "REC"),
+        "source": _clean_label(source, "manual"),
+        "content": _clean_content(content),
         "private": bool(private),
     }
+
+
+def ensure_unique_record_ids(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return copies with collision-free IDs.
+
+    Duplicate IDs make citations ambiguous and could hide a private record behind
+    a public record with the same ID. Suffixes (``-2``, ``-3``) keep every record
+    distinct before analysis or privacy filtering.
+    """
+    used: set[str] = set()
+    unique: list[dict[str, Any]] = []
+    for index, record in enumerate(records, start=1):
+        if not isinstance(record, dict):
+            continue
+        base_id = _clean_label(record.get("id"), f"REC-{index:03d}")
+        candidate = base_id
+        suffix = 2
+        while candidate.casefold() in used:
+            candidate = f"{base_id}-{suffix}"
+            suffix += 1
+        used.add(candidate.casefold())
+        unique.append({**record, "id": candidate})
+    return unique
 
 
 def parse_csv(text: str, source_name: str = "upload.csv", start_index: int = 1) -> list[dict[str, Any]]:
@@ -63,33 +109,36 @@ def parse_csv(text: str, source_name: str = "upload.csv", start_index: int = 1) 
         return parse_text(cleaned, source_name=source_name, start_index=start_index)
 
     idx = start_index
-    for row in reader:
-        parts = []
-        is_private = False
-        custom_id = None
-        for key, value in row.items():
-            if key is None:
-                continue
-            k = key.strip()
-            v = (value or "").strip()
-            if not v:
-                continue
-            if k.lower() == "private":
-                is_private = _is_truthy(v)
-                continue
-            if k.lower() == "id" and not custom_id:
-                custom_id = v
-                continue
-            parts.append(f"{k}: {v}")
+    try:
+        for row in reader:
+            parts = []
+            is_private = False
+            custom_id = None
+            for key, value in row.items():
+                if key is None:
+                    continue
+                k = key.strip()
+                v = (value or "").strip()
+                if not v:
+                    continue
+                if k.lower() == "private":
+                    is_private = is_truthy(v)
+                    continue
+                if k.lower() == "id" and not custom_id:
+                    custom_id = v
+                    continue
+                parts.append(f"{k}: {v}")
 
-        if not parts:
-            continue
+            if not parts:
+                continue
 
-        record_id = custom_id or f"REC-{idx:03d}"
-        records.append(_make_record(record_id, source_name, " | ".join(parts), is_private))
-        idx += 1
+            record_id = custom_id or f"REC-{idx:03d}"
+            records.append(_make_record(record_id, source_name, " | ".join(parts), is_private))
+            idx += 1
+    except csv.Error as exc:
+        raise ValueError(f"Could not parse CSV file '{source_name}'. Check its formatting.") from exc
 
-    return records
+    return ensure_unique_record_ids(records)
 
 
 def parse_json(text: str, source_name: str = "upload.json", start_index: int = 1) -> list[dict[str, Any]]:
@@ -98,7 +147,10 @@ def parse_json(text: str, source_name: str = "upload.json", start_index: int = 1
     if not cleaned:
         return []
 
-    data = json.loads(cleaned)
+    try:
+        data = json.loads(cleaned)
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError(f"Could not parse JSON file '{source_name}'. Check its syntax.") from exc
     items: list[Any]
     if isinstance(data, list):
         items = data
@@ -117,7 +169,7 @@ def parse_json(text: str, source_name: str = "upload.json", start_index: int = 1
     idx = start_index
     for item in items:
         if isinstance(item, dict):
-            is_private = _is_truthy(item.get("private", False))
+            is_private = is_truthy(item.get("private", False))
             record_id = str(item.get("id") or f"REC-{idx:03d}")
             source = str(item.get("source") or source_name)
             if "content" in item and item["content"] is not None:
@@ -137,7 +189,7 @@ def parse_json(text: str, source_name: str = "upload.json", start_index: int = 1
             records.append(_make_record(record_id, source, content, is_private))
             idx += 1
 
-    return records
+    return ensure_unique_record_ids(records)
 
 
 def parse_text(text: str, source_name: str = "pasted_notes.txt", start_index: int = 1) -> list[dict[str, Any]]:
@@ -163,7 +215,7 @@ def parse_text(text: str, source_name: str = "pasted_notes.txt", start_index: in
         records.append(_make_record(f"REC-{idx:03d}", source_name, normalized, private=False))
         idx += 1
 
-    return records
+    return ensure_unique_record_ids(records)
 
 
 def parse_content_by_extension(
@@ -187,18 +239,23 @@ def parse_content_by_extension(
 
 def normalize_records(raw_records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Sanitize and normalize client-supplied record objects."""
+    if not isinstance(raw_records, list):
+        raise ValueError("Fields 'records' must be a list of record objects.")
+    if len(raw_records) > MAX_RECORDS:
+        raise ValueError(f"Too many records. Maximum supported is {MAX_RECORDS} per request.")
+
     normalized: list[dict[str, Any]] = []
     for idx, item in enumerate(raw_records, start=1):
         if not isinstance(item, dict):
             continue
-        content = str(item.get("content", "")).strip()
+        content = _clean_content(item.get("content"))
         if not content:
             continue
         record_id = str(item.get("id") or f"REC-{idx:03d}").strip()
         source = str(item.get("source") or "manual").strip()
-        private = _is_truthy(item.get("private", False))
+        private = is_truthy(item.get("private", False))
         normalized.append(_make_record(record_id, source, content, private))
-    return normalized
+    return ensure_unique_record_ids(normalized)
 
 
 def filter_public_records(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
@@ -216,7 +273,7 @@ def filter_public_records(records: list[dict[str, Any]]) -> tuple[list[dict[str,
     for record in records:
         if not isinstance(record, dict):
             continue
-        if _is_truthy(record.get("private", False)):
+        if is_truthy(record.get("private", False)):
             excluded_count += 1
         else:
             public_records.append(record)
@@ -237,13 +294,17 @@ def filter_public_insights(
     excluded_count = 0
     blocked_ids = [rid.strip() for rid in (private_record_ids or set()) if rid and rid.strip()]
     blocked_patterns = [
-        re.compile(rf"\b{re.escape(rid)}\b", flags=re.IGNORECASE) for rid in blocked_ids
+        re.compile(
+            rf"(?<![A-Za-z0-9_-]){re.escape(rid)}(?![A-Za-z0-9_-])",
+            flags=re.IGNORECASE,
+        )
+        for rid in blocked_ids
     ]
 
     for insight in insights:
         if not isinstance(insight, dict):
             continue
-        if _is_truthy(insight.get("private", False)):
+        if is_truthy(insight.get("private", False)):
             excluded_count += 1
             continue
 
@@ -274,21 +335,43 @@ def format_records_for_prompt(
     Returns:
         (formatted_text, was_truncated)
     """
+    if not isinstance(records, list):
+        raise ValueError("Records must be a list.")
+
     lines: list[str] = []
     total_chars = 0
     truncated = False
+    budget = max(200, int(max_chars))
 
     for rec in records:
-        entry = f"[{rec.get('id', 'REC')}] ({rec.get('source', 'unknown')}): {rec.get('content', '').strip()}"
-        if total_chars + len(entry) + 1 > max_chars:
+        if not isinstance(rec, dict):
+            continue
+        content = _clean_content(rec.get("content"))
+        entry = (
+            f"[{_clean_label(rec.get('id'), 'REC')}] "
+            f"({_clean_label(rec.get('source'), 'unknown')}): {content}"
+        )
+        separator = 1 if lines else 0
+        remaining = budget - total_chars - separator
+        if len(entry) > remaining:
             truncated = True
+            # Do not let one oversized first record crowd out every other record.
+            if not lines and remaining > 80:
+                clipped = content[: max(0, remaining - len(entry) + len(content) - 3)]
+                lines.append(
+                    f"[{_clean_label(rec.get('id'), 'REC')}] "
+                    f"({_clean_label(rec.get('source'), 'unknown')}): {clipped.rstrip()}..."
+                )
             break
         lines.append(entry)
-        total_chars += len(entry) + 1
+        total_chars += len(entry) + separator
 
     text = "\n".join(lines)
     if truncated:
-        text += "\n\n[NOTE: Additional records were truncated to stay within the 30,000-character efficiency budget.]"
+        text += (
+            "\n\n[NOTE: Additional record content was truncated to stay within "
+            f"the {budget:,}-character prompt budget.]"
+        )
     return text, truncated
 
 

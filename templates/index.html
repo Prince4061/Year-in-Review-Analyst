@@ -3,30 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Year-in-Review Analyst — DeepAgents Edition</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :focus-visible {
-      outline: 3px solid #6366f1;
-      outline-offset: 2px;
-    }
-    .glass-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-    }
-  </style>
+  <meta name="description" content="Turn a year of notes, logs, and exports into honest, evidence-backed reflection, an interactive challenge chat, a realistic next-year plan, and a privacy-filtered shareable story." />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Year-in-Review Analyst — Evidence-Backed GenAI</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
-  <!-- Header -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-slate-900 focus:shadow-lg">
+    Skip to main content
+  </a>
+
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500 font-bold text-sm" aria-hidden="true">YR</span>
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 font-bold text-sm" aria-hidden="true">YR</span>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight">Year-in-Review Analyst</h1>
           <span class="hidden sm:inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
-            DeepAgents Edition
+            Evidence-Backed GenAI
           </span>
         </div>
         <p class="text-xs sm:text-sm text-slate-300 mt-1">
@@ -34,38 +30,49 @@
         </p>
       </div>
       <nav aria-label="Quick navigation" class="flex flex-wrap gap-2 text-xs font-medium">
-        <a href="#step-ingest" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100">1. Ingest</a>
-        <a href="#step-analysis" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100">2. Analyze</a>
-        <a href="#step-chat" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100">3. Challenge</a>
-        <a href="#step-export" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100">4. Export</a>
+        <a href="#step-ingest" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">1. Ingest</a>
+        <a href="#step-analysis" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">2. Analyze</a>
+        <a href="#step-chat" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">3. Challenge</a>
+        <a href="#step-export" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">4. Export</a>
       </nav>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-    <!-- Accessible Live Status & Error Banner -->
-    <div id="status-banner" role="status" aria-live="polite" class="hidden rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span id="status-spinner" class="hidden inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
-        <span id="status-text"></span>
+  <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <noscript>
+      <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
+        JavaScript is required to upload, analyze, and export your year-in-review. Please enable it and reload the page.
       </div>
-      <button type="button" id="status-close" class="text-xs underline font-semibold hover:opacity-80">Dismiss</button>
+    </noscript>
+
+    <!-- Accessible live status banner. The message is the live region, not the Dismiss button. -->
+    <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="status-spinner" class="hidden inline-block w-4 h-4 shrink-0 border-2 border-current border-t-transparent rounded-full animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
+        <span id="status-message" role="status" aria-live="polite" aria-atomic="true" class="break-words"></span>
+      </div>
+      <button type="button" id="status-close" aria-label="Dismiss notification" class="inline-flex min-h-9 items-center px-2 text-xs underline font-semibold hover:opacity-80">
+        Dismiss
+      </button>
     </div>
 
+    <!-- Separate polite announcer for count and privacy changes. -->
+    <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
     <!-- Step 1: Ingest Data -->
-    <section id="step-ingest" aria-labelledby="heading-ingest" class="glass-card rounded-2xl p-6 space-y-6">
+    <section id="step-ingest" aria-labelledby="heading-ingest" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="heading-ingest" class="text-lg font-bold text-slate-900">1. Ingest Your Year Data</h2>
+          <h2 id="heading-ingest" tabindex="-1" class="text-lg font-bold text-slate-900">1. Ingest Your Year Data</h2>
           <p class="text-sm text-slate-600 mt-0.5">
-            Upload <code>.csv</code>, <code>.txt</code>, <code>.md</code>, or <code>.json</code> files (max 2MB), paste raw notes, or load the sample dataset.
+            Upload <code>.csv</code>, <code>.txt</code>, <code>.md</code>, or <code>.json</code> files (2MB total), paste raw notes, or load the sample dataset.
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-load-sample" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          <button type="button" id="btn-load-sample" class="inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
             Load Sample Year Data
           </button>
-          <button type="button" id="btn-clear-records" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+          <button type="button" id="btn-clear-records" class="inline-flex min-h-11 items-center justify-center px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
             Clear All
           </button>
         </div>
@@ -80,9 +87,10 @@
             type="file"
             multiple
             accept=".csv,.txt,.md,.json"
+            aria-describedby="file-help"
             class="block w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-300 rounded-lg p-2 bg-slate-50"
           />
-          <p class="text-xs text-slate-500">Strict server-side extension whitelist and 2MB cap enforced.</p>
+          <p id="file-help" class="text-xs text-slate-500">Strict server-side extension whitelist, maximum 20 files, and a 2MB request cap.</p>
         </div>
 
         <div class="space-y-2">
@@ -91,31 +99,33 @@
             id="paste-input"
             name="pasted_text"
             rows="4"
+            aria-describedby="paste-help"
             placeholder="2026-01-12: Shipped v1 milestone...&#10;&#10;2026-03-04: Energy dipped after back-to-back sprints..."
             class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
           ></textarea>
+          <p id="paste-help" class="text-xs text-slate-500">Blank lines become separate records. The whole request must stay under 2MB.</p>
         </div>
 
         <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
-          <button type="submit" id="btn-parse" class="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+          <button type="submit" id="btn-parse" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-semibold transition">
             Parse &amp; Add Records
           </button>
-          <div class="flex flex-wrap gap-3 text-xs font-semibold">
-            <span id="badge-total" class="px-3 py-1 rounded-full bg-slate-100 text-slate-800">0 total records</span>
-            <span id="badge-public" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">0 public</span>
-            <span id="badge-private" class="px-3 py-1 rounded-full bg-rose-100 text-rose-800">0 private</span>
+          <div class="flex flex-wrap gap-3 text-xs font-semibold" role="group" aria-label="Record counts">
+            <span id="badge-total" class="inline-flex min-h-8 items-center px-3 py-1 rounded-full bg-slate-100 text-slate-800">0 total records</span>
+            <span id="badge-public" class="inline-flex min-h-8 items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">0 public</span>
+            <span id="badge-private" class="inline-flex min-h-8 items-center px-3 py-1 rounded-full bg-rose-100 text-rose-800">0 private</span>
           </div>
         </div>
       </form>
 
       <!-- Records Table & Privacy Controls -->
       <div class="space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-slate-800">Parsed Records &amp; Privacy Boundaries</h3>
-          <span class="text-xs text-slate-500">Toggle <strong>Private</strong> to exclude sensitive items from the shareable story backend prompt.</span>
+          <span class="text-xs text-slate-500">Toggle <strong>Private</strong> to exclude sensitive items from the shareable story.</span>
         </div>
-        <div id="records-container" class="border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-80 overflow-y-auto bg-white">
-          <p id="records-empty" class="p-6 text-sm text-slate-500 text-center">
+        <div id="records-container" role="list" aria-label="Parsed records and privacy controls" tabindex="0" class="border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-80 overflow-y-auto bg-white">
+          <p id="records-empty" role="listitem" class="p-6 text-sm text-slate-500 text-center">
             No records loaded yet. Click <strong>Load Sample Year Data</strong> for an instant demo.
           </p>
         </div>
@@ -123,19 +133,19 @@
 
       <div class="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100">
         <p class="text-xs text-slate-500">
-          Orchestrator routes records to <code>evidence-analyst</code> for Patterns, Turning Points, Blind Spots &amp; Thin Evidence.
+          The orchestrator routes records to <code>evidence-analyst</code> for Patterns, Turning Points, Blind Spots &amp; Thin Evidence.
         </p>
-        <button type="button" id="btn-analyze" class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
-          Run Deep Analysis
+        <button type="button" id="btn-analyze" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
+          Run Analysis
         </button>
       </div>
     </section>
 
-    <!-- Step 2: Deep Analysis Results -->
-    <section id="step-analysis" aria-labelledby="heading-analysis" class="glass-card rounded-2xl p-6 space-y-6">
+    <!-- Step 2: Analysis Results -->
+    <section id="step-analysis" aria-labelledby="heading-analysis" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="heading-analysis" class="text-lg font-bold text-slate-900">2. Evidence-Backed Insights</h2>
+          <h2 id="heading-analysis" tabindex="-1" class="text-lg font-bold text-slate-900">2. Evidence-Backed Insights</h2>
           <p class="text-sm text-slate-600 mt-0.5">
             Every finding cites exact record IDs and plainly flags thin evidence when data is sparse.
           </p>
@@ -144,49 +154,51 @@
       </div>
 
       <div id="analysis-empty" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-        Run Deep Analysis after loading your records to uncover Patterns, Turning Points, Blind Spots, and Thin Evidence areas.
+        Run Analysis after loading your records to uncover Patterns, Turning Points, Blind Spots, and Thin Evidence areas.
       </div>
 
       <div id="analysis-content" class="hidden space-y-6">
         <!-- Executive Summary -->
-        <article class="rounded-xl bg-indigo-50 border border-indigo-200 p-5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1.5">Honest Executive Summary</h3>
+        <article class="rounded-xl bg-indigo-50 border border-indigo-200 p-5" aria-labelledby="summary-heading">
+          <h3 id="summary-heading" class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1.5">Honest Executive Summary</h3>
           <p id="analysis-summary" class="text-sm sm:text-base text-slate-900 leading-relaxed"></p>
         </article>
 
         <!-- Thin Evidence Areas -->
-        <article id="thin-evidence-box" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-2">Thin Evidence Areas (Admitted Data Gaps)</h3>
+        <article id="thin-evidence-box" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-5" aria-labelledby="thin-evidence-heading">
+          <h3 id="thin-evidence-heading" class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-2">Thin Evidence Areas (Admitted Data Gaps)</h3>
           <ul id="thin-evidence-list" class="list-disc pl-5 space-y-1 text-sm text-amber-950"></ul>
         </article>
 
         <!-- Insights Grid -->
-        <div id="insights-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="insights-grid" aria-label="Evidence-backed insights" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </section>
 
     <!-- Step 3: Interactive Q&A & Challenge / Reshape -->
-    <section id="step-chat" aria-labelledby="heading-chat" class="glass-card rounded-2xl p-6 space-y-5">
+    <section id="step-chat" aria-labelledby="heading-chat" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="heading-chat" class="text-lg font-bold text-slate-900">3. Interrogate &amp; Challenge (`challenge-coach`)</h2>
+          <h2 id="heading-chat" tabindex="-1" class="text-lg font-bold text-slate-900">3. Interrogate &amp; Challenge (<code>challenge-coach</code>)</h2>
           <p class="text-sm text-slate-600 mt-0.5">
-            Ask follow-up questions or click <strong>Challenge / Reshape</strong> on any insight above to push back with context.
+            Ask follow-up questions or choose <strong>Challenge / Reshape</strong> on any insight to push back with context.
           </p>
         </div>
       </div>
 
       <!-- Active Challenge Target Banner -->
-      <div id="challenge-target-banner" class="hidden rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 flex items-start justify-between gap-3">
+      <div id="challenge-target-banner" class="hidden rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 flex flex-wrap items-start justify-between gap-3" role="region" aria-labelledby="challenge-target-label">
         <div>
-          <p class="text-xs font-bold uppercase tracking-wide text-purple-800">Challenging Insight</p>
+          <p id="challenge-target-label" class="text-xs font-bold uppercase tracking-wide text-purple-800">Challenging Insight</p>
           <p id="challenge-target-text" class="text-sm font-medium text-purple-950 mt-0.5"></p>
         </div>
-        <button type="button" id="btn-cancel-challenge" class="text-xs font-semibold text-purple-800 underline">Cancel</button>
+        <button type="button" id="btn-cancel-challenge" aria-label="Cancel challenge" class="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-purple-800 underline">
+          Cancel
+        </button>
       </div>
 
       <!-- Chat Log -->
-      <div id="chat-log" aria-live="polite" class="border border-slate-200 rounded-xl bg-slate-50 p-4 space-y-3 min-h-[160px] max-h-96 overflow-y-auto">
+      <div id="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with challenge coach" tabindex="0" class="border border-slate-200 rounded-xl bg-slate-50 p-4 space-y-3 min-h-[160px] max-h-96 overflow-y-auto">
         <p id="chat-empty" class="text-sm text-slate-500 text-center py-6">
           Try asking: <em>"Which months drained me most, and why?"</em> or <em>"Where am I fooling myself based on the logs?"</em>
         </p>
@@ -197,39 +209,42 @@
         <input
           id="chat-input"
           type="text"
+          maxlength="2000"
+          aria-describedby="chat-help"
           placeholder="Ask a question grounded in your records or push back on a conclusion..."
           class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
         />
-        <button type="submit" id="btn-chat-send" class="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+        <button type="submit" id="btn-chat-send" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-semibold transition">
           Send to Coach
         </button>
       </form>
+      <p id="chat-help" class="sr-only">Maximum 2000 characters. Questions are answered only from your loaded records and insights.</p>
     </section>
 
     <!-- Step 4: Next-Year Plan & Privacy-Filtered Shareable Story -->
-    <section id="step-export" aria-labelledby="heading-export" class="glass-card rounded-2xl p-6 space-y-6">
+    <section id="step-export" aria-labelledby="heading-export" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="heading-export" class="text-lg font-bold text-slate-900">4. Next-Year Plan &amp; Shareable Story</h2>
+          <h2 id="heading-export" tabindex="-1" class="text-lg font-bold text-slate-900">4. Next-Year Plan &amp; Shareable Story</h2>
           <p class="text-sm text-slate-600 mt-0.5">
-            Backend strictly strips all <code>private: true</code> records and insights before calling <code>plan-story-writer</code> for the shareable story.
+            The backend removes every <code>private: true</code> record and any insight citing one before calling <code>plan-story-writer</code> for the shareable story.
           </p>
         </div>
-        <button type="button" id="btn-export" class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+        <button type="button" id="btn-export" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
           Generate Plan &amp; Story
         </button>
       </div>
 
       <!-- Privacy Exclusion Confirmation Badge -->
-      <div id="privacy-confirmation" class="hidden rounded-xl bg-emerald-50 border border-emerald-300 px-4 py-3 text-sm font-semibold text-emerald-900"></div>
+      <div id="privacy-confirmation" class="hidden rounded-xl bg-emerald-50 border border-emerald-300 px-4 py-3 text-sm font-semibold text-emerald-900" role="status" aria-live="polite" aria-atomic="true"></div>
 
       <div id="export-empty" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-        Click <strong>Generate Plan &amp; Story</strong> to build your realistic Q1–Q4 plan and privacy-safe Markdown narrative.
+        Choose <strong>Generate Plan &amp; Story</strong> to build your realistic Q1–Q4 plan and privacy-safe Markdown narrative.
       </div>
 
       <div id="export-content" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Next-Year Plan -->
-        <article class="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <article class="rounded-xl border border-slate-200 bg-white p-5 space-y-4" aria-labelledby="plan-theme">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Next-Year Action Plan</span>
             <h3 id="plan-theme" class="text-lg font-bold text-slate-900 mt-1"></h3>
@@ -251,17 +266,17 @@
         </article>
 
         <!-- Shareable Story -->
-        <article class="rounded-xl border border-slate-200 bg-white p-5 flex flex-col gap-4">
+        <article class="rounded-xl border border-slate-200 bg-white p-5 flex flex-col gap-4" aria-labelledby="story-title">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Privacy-Filtered Shareable Story</span>
               <h3 id="story-title" class="text-lg font-bold text-slate-900 mt-0.5"></h3>
             </div>
-            <div class="flex gap-2">
-              <button type="button" id="btn-copy-story" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-copy-story" class="inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
                 Copy Markdown
               </button>
-              <button type="button" id="btn-download-story" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+              <button type="button" id="btn-download-story" class="inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
                 Download .md
               </button>
             </div>
@@ -271,591 +286,17 @@
             id="story-markdown"
             readonly
             rows="16"
+            aria-describedby="story-help"
             class="w-full flex-1 rounded-lg border border-slate-300 bg-slate-50 p-3.5 font-mono text-xs sm:text-sm text-slate-900 leading-relaxed"
           ></textarea>
+          <p id="story-help" class="text-xs text-slate-500">This story was generated from public records and insights only. Copy or download it to share.</p>
         </article>
       </div>
     </section>
   </main>
 
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-10 text-center text-xs text-slate-500">
-    Year-in-Review Analyst • Powered by Flask, LangChain DeepAgents &amp; OpenAI <code>gpt-4o-mini</code>
+    Year-in-Review Analyst • Flask API + structured GenAI calls (OpenAI) • No account required
   </footer>
-
-  <script>
-    (() => {
-      // Application State
-      const state = {
-        records: [],
-        summary: "",
-        insights: [],
-        thinEvidenceAreas: [],
-        chatHistory: [],
-        challengeTarget: null,
-        storyMarkdown: "",
-        storyTitle: "year-in-review-story",
-      };
-
-      // DOM Helpers
-      const el = (id) => document.getElementById(id);
-
-      function showStatus(message, type = "info", loading = false) {
-        const banner = el("status-banner");
-        const spinner = el("status-spinner");
-        const text = el("status-text");
-        banner.className = "rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3";
-        if (type === "error") {
-          banner.classList.add("bg-rose-50", "border-rose-300", "text-rose-900");
-        } else if (type === "success") {
-          banner.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-900");
-        } else {
-          banner.classList.add("bg-indigo-50", "border-indigo-300", "text-indigo-900");
-        }
-        spinner.classList.toggle("hidden", !loading);
-        text.textContent = message;
-        banner.classList.remove("hidden");
-      }
-
-      function hideStatus() {
-        el("status-banner").classList.add("hidden");
-      }
-
-      function setBusy(button, busy, busyLabel) {
-        if (!button) return;
-        if (busy) {
-          button.dataset.origText = button.textContent;
-          button.textContent = busyLabel;
-          button.disabled = true;
-        } else {
-          if (button.dataset.origText) button.textContent = button.dataset.origText;
-          button.disabled = false;
-        }
-      }
-
-      function updateCounts() {
-        const total = state.records.length;
-        const priv = state.records.filter((r) => Boolean(r.private)).length;
-        const pub = total - priv;
-        el("badge-total").textContent = `${total} total record${total === 1 ? "" : "s"}`;
-        el("badge-public").textContent = `${pub} public`;
-        el("badge-private").textContent = `${priv} private`;
-      }
-
-      // XSS-safe Record Rendering (uses createElement + textContent only)
-      function renderRecords() {
-        const container = el("records-container");
-        container.textContent = "";
-        updateCounts();
-
-        if (!state.records.length) {
-          const empty = document.createElement("p");
-          empty.className = "p-6 text-sm text-slate-500 text-center";
-          empty.textContent = "No records loaded yet. Click 'Load Sample Year Data' for an instant demo.";
-          container.appendChild(empty);
-          return;
-        }
-
-        state.records.forEach((rec, index) => {
-          const row = document.createElement("div");
-          row.className = "p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 " +
-            (rec.private ? "bg-rose-50/70" : "bg-white");
-
-          const body = document.createElement("div");
-          body.className = "space-y-1 flex-1 min-w-0";
-
-          const meta = document.createElement("div");
-          meta.className = "flex flex-wrap items-center gap-2 text-xs";
-
-          const idBadge = document.createElement("span");
-          idBadge.className = "font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800";
-          idBadge.textContent = rec.id;
-
-          const srcBadge = document.createElement("span");
-          srcBadge.className = "text-slate-500 font-medium";
-          srcBadge.textContent = rec.source;
-
-          meta.appendChild(idBadge);
-          meta.appendChild(srcBadge);
-
-          if (rec.private) {
-            const privTag = document.createElement("span");
-            privTag.className = "px-2 py-0.5 rounded-full bg-rose-200 text-rose-900 font-semibold";
-            privTag.textContent = "Private";
-            meta.appendChild(privTag);
-          }
-
-          const content = document.createElement("p");
-          content.className = "text-sm text-slate-800 break-words leading-snug";
-          content.textContent = rec.content;
-
-          body.appendChild(meta);
-          body.appendChild(content);
-
-          const toggleBtn = document.createElement("button");
-          toggleBtn.type = "button";
-          toggleBtn.className = rec.private
-            ? "shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
-            : "shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300";
-          toggleBtn.setAttribute("aria-pressed", String(Boolean(rec.private)));
-          toggleBtn.textContent = rec.private ? "Private ✓" : "Mark as Private";
-          toggleBtn.addEventListener("click", () => {
-            state.records[index].private = !state.records[index].private;
-            renderRecords();
-          });
-
-          row.appendChild(body);
-          row.appendChild(toggleBtn);
-          container.appendChild(row);
-        });
-      }
-
-      // XSS-safe Insights Rendering
-      function confidenceClasses(level) {
-        if (level === "High") return "bg-emerald-100 text-emerald-900 border-emerald-300";
-        if (level === "Medium") return "bg-indigo-100 text-indigo-900 border-indigo-300";
-        return "bg-amber-100 text-amber-900 border-amber-300";
-      }
-
-      function renderAnalysis() {
-        const empty = el("analysis-empty");
-        const content = el("analysis-content");
-        if (!state.summary && !state.insights.length) {
-          empty.classList.remove("hidden");
-          content.classList.add("hidden");
-          return;
-        }
-        empty.classList.add("hidden");
-        content.classList.remove("hidden");
-
-        el("analysis-summary").textContent = state.summary;
-
-        const thinBox = el("thin-evidence-box");
-        const thinList = el("thin-evidence-list");
-        thinList.textContent = "";
-        if (state.thinEvidenceAreas.length) {
-          state.thinEvidenceAreas.forEach((item) => {
-            const li = document.createElement("li");
-            li.textContent = item;
-            thinList.appendChild(li);
-          });
-          thinBox.classList.remove("hidden");
-        } else {
-          thinBox.classList.add("hidden");
-        }
-
-        const grid = el("insights-grid");
-        grid.textContent = "";
-        state.insights.forEach((ins, idx) => {
-          const card = document.createElement("article");
-          card.className = "rounded-xl border p-4 flex flex-col gap-3 " +
-            (ins.private ? "bg-rose-50/60 border-rose-300" : "bg-white border-slate-200");
-
-          const top = document.createElement("div");
-          top.className = "flex flex-wrap items-center justify-between gap-2";
-
-          const leftBadges = document.createElement("div");
-          leftBadges.className = "flex flex-wrap items-center gap-1.5";
-
-          const cat = document.createElement("span");
-          cat.className = "text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white";
-          cat.textContent = ins.category || "Insight";
-
-          const conf = document.createElement("span");
-          conf.className = `text-xs font-semibold px-2 py-0.5 rounded border ${confidenceClasses(ins.confidence)}`;
-          conf.textContent = `Confidence: ${ins.confidence || "Medium"}`;
-
-          leftBadges.appendChild(cat);
-          leftBadges.appendChild(conf);
-
-          const idLabel = document.createElement("span");
-          idLabel.className = "text-xs font-mono text-slate-500";
-          idLabel.textContent = ins.id || `INS-${idx + 1}`;
-
-          top.appendChild(leftBadges);
-          top.appendChild(idLabel);
-
-          const title = document.createElement("h3");
-          title.className = "text-base font-bold text-slate-900";
-          title.textContent = ins.title;
-
-          const finding = document.createElement("p");
-          finding.className = "text-sm text-slate-700 leading-relaxed";
-          finding.textContent = ins.finding;
-
-          const evWrap = document.createElement("div");
-          evWrap.className = "rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1";
-          const evTitle = document.createElement("p");
-          evTitle.className = "text-xs font-bold uppercase tracking-wide text-slate-600";
-          evTitle.textContent = "Evidence Citations";
-          evWrap.appendChild(evTitle);
-
-          const evList = document.createElement("ul");
-          evList.className = "list-disc pl-4 space-y-1 text-xs text-slate-700";
-          (ins.evidence || []).forEach((ev) => {
-            const li = document.createElement("li");
-            li.textContent = ev;
-            evList.appendChild(li);
-          });
-          if (!(ins.evidence || []).length) {
-            const li = document.createElement("li");
-            li.textContent = "No direct citations provided (thin evidence).";
-            evList.appendChild(li);
-          }
-          evWrap.appendChild(evList);
-
-          const note = document.createElement("p");
-          note.className = "text-xs italic text-slate-600";
-          note.textContent = `Evidence note: ${ins.evidence_note || "None provided."}`;
-
-          const actions = document.createElement("div");
-          actions.className = "mt-auto pt-2 flex flex-wrap gap-2 border-t border-slate-100";
-
-          const challengeBtn = document.createElement("button");
-          challengeBtn.type = "button";
-          challengeBtn.className = "px-3 py-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-semibold";
-          challengeBtn.textContent = "Challenge / Reshape";
-          challengeBtn.addEventListener("click", () => {
-            state.challengeTarget = ins;
-            el("challenge-target-text").textContent = `${ins.id}: ${ins.title}`;
-            el("challenge-target-banner").classList.remove("hidden");
-            el("chat-input").focus();
-            el("step-chat").scrollIntoView({ behavior: "smooth" });
-          });
-
-          const privBtn = document.createElement("button");
-          privBtn.type = "button";
-          privBtn.className = ins.private
-            ? "px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
-            : "px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold";
-          privBtn.textContent = ins.private ? "Private Insight ✓" : "Mark Private";
-          privBtn.addEventListener("click", () => {
-            state.insights[idx].private = !state.insights[idx].private;
-            renderAnalysis();
-          });
-
-          actions.appendChild(challengeBtn);
-          actions.appendChild(privBtn);
-
-          card.appendChild(top);
-          card.appendChild(title);
-          card.appendChild(finding);
-          card.appendChild(evWrap);
-          card.appendChild(note);
-          card.appendChild(actions);
-          grid.appendChild(card);
-        });
-      }
-
-      function appendChatBubble(role, text, citations = [], confidence = "") {
-        const log = el("chat-log");
-        const empty = el("chat-empty");
-        if (empty) empty.remove();
-
-        const bubble = document.createElement("div");
-        bubble.className = role === "user"
-          ? "ml-auto max-w-2xl rounded-xl bg-slate-900 text-white px-4 py-3 text-sm"
-          : "mr-auto max-w-2xl rounded-xl bg-white border border-slate-200 text-slate-900 px-4 py-3 text-sm space-y-2";
-
-        const label = document.createElement("p");
-        label.className = role === "user"
-          ? "text-[11px] font-bold uppercase tracking-wide text-slate-300 mb-1"
-          : "text-[11px] font-bold uppercase tracking-wide text-indigo-700 mb-1";
-        label.textContent = role === "user"
-          ? "You"
-          : `challenge-coach${confidence ? ` • ${confidence} confidence` : ""}`;
-
-        const body = document.createElement("p");
-        body.className = "whitespace-pre-wrap leading-relaxed";
-        body.textContent = text;
-
-        bubble.appendChild(label);
-        bubble.appendChild(body);
-
-        if (citations.length) {
-          const cit = document.createElement("p");
-          cit.className = "text-xs text-slate-500 border-t border-slate-100 pt-2";
-          cit.textContent = `Citations: ${citations.join(" | ")}`;
-          bubble.appendChild(cit);
-        }
-
-        log.appendChild(bubble);
-        log.scrollTop = log.scrollHeight;
-      }
-
-      // Event Handlers
-      el("status-close").addEventListener("click", hideStatus);
-
-      el("btn-load-sample").addEventListener("click", async () => {
-        try {
-          showStatus("Loading sample year dataset...", "info", true);
-          const res = await fetch("/api/sample");
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Failed to load sample data.");
-          state.records = data.records || [];
-          renderRecords();
-          showStatus(`Loaded ${state.records.length} sample records (includes thin-evidence gaps & 3 private items).`, "success");
-        } catch (err) {
-          showStatus(err.message, "error");
-        }
-      });
-
-      el("btn-clear-records").addEventListener("click", () => {
-        state.records = [];
-        state.insights = [];
-        state.summary = "";
-        state.thinEvidenceAreas = [];
-        renderRecords();
-        renderAnalysis();
-        el("export-content").classList.add("hidden");
-        el("export-empty").classList.remove("hidden");
-        el("privacy-confirmation").classList.add("hidden");
-        showStatus("Cleared all loaded records.", "info");
-      });
-
-      el("parse-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = el("btn-parse");
-        const formData = new FormData();
-        const fileInput = el("file-input");
-        for (const f of fileInput.files) {
-          formData.append("files", f);
-        }
-        const pasted = el("paste-input").value.trim();
-        if (pasted) formData.append("pasted_text", pasted);
-
-        if (!fileInput.files.length && !pasted) {
-          showStatus("Please select a file or paste some notes first.", "error");
-          return;
-        }
-
-        try {
-          setBusy(btn, true, "Parsing...");
-          showStatus("Parsing and normalizing records...", "info", true);
-          const res = await fetch("/api/parse", { method: "POST", body: formData });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Failed to parse files.");
-
-          // Append parsed records with sequential IDs
-          const offset = state.records.length;
-          const incoming = (data.records || []).map((rec, i) => ({
-            ...rec,
-            id: `REC-${String(offset + i + 1).padStart(3, "0")}`,
-          }));
-          state.records.push(...incoming);
-          renderRecords();
-          fileInput.value = "";
-          el("paste-input").value = "";
-          showStatus(`Added ${incoming.length} normalized records.`, "success");
-        } catch (err) {
-          showStatus(err.message, "error");
-        } finally {
-          setBusy(btn, false);
-        }
-      });
-
-      el("btn-analyze").addEventListener("click", async () => {
-        if (!state.records.length) {
-          showStatus("Load or parse records before running Deep Analysis.", "error");
-          return;
-        }
-        const btn = el("btn-analyze");
-        try {
-          setBusy(btn, true, "Delegating to subagent...");
-          showStatus("Delegating to deep_agent -> evidence-analyst... (typically 5–10 seconds)", "info", true);
-          const res = await fetch("/api/analyze", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ records: state.records }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Analysis failed.");
-
-          state.summary = data.summary || "";
-          state.insights = (data.insights || []).map((ins) => ({ ...ins, private: Boolean(ins.private) }));
-          state.thinEvidenceAreas = data.thin_evidence_areas || [];
-
-          const badge = el("analysis-agent-badge");
-          badge.textContent = data.agent || "deep_agent -> evidence-analyst";
-          badge.classList.remove("hidden");
-
-          renderAnalysis();
-          showStatus(`Analysis complete: ${state.insights.length} evidence-backed insights extracted.`, "success");
-          el("step-analysis").scrollIntoView({ behavior: "smooth" });
-        } catch (err) {
-          showStatus(err.message, "error");
-        } finally {
-          setBusy(btn, false);
-        }
-      });
-
-      el("btn-cancel-challenge").addEventListener("click", () => {
-        state.challengeTarget = null;
-        el("challenge-target-banner").classList.add("hidden");
-      });
-
-      el("chat-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const input = el("chat-input");
-        const question = input.value.trim();
-        if (!question) return;
-        if (!state.records.length) {
-          showStatus("Load your year records before asking questions.", "error");
-          return;
-        }
-
-        const btn = el("btn-chat-send");
-        appendChatBubble("user", state.challengeTarget ? `[Challenge ${state.challengeTarget.id}] ${question}` : question);
-        input.value = "";
-
-        try {
-          setBusy(btn, true, "Thinking...");
-          showStatus("Delegating to deep_agent -> challenge-coach...", "info", true);
-          const res = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              records: state.records,
-              insights: state.insights,
-              question,
-              target_insight: state.challengeTarget,
-              history: state.chatHistory,
-            }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Challenge coach failed.");
-
-          appendChatBubble("assistant", data.answer || "", data.citations || [], data.confidence || "");
-          state.chatHistory.push({ role: "user", content: question });
-          state.chatHistory.push({ role: "assistant", content: data.answer || "" });
-
-          if (data.updated_insight && state.challengeTarget) {
-            const targetId = state.challengeTarget.id;
-            const idx = state.insights.findIndex((i) => i.id === targetId);
-            if (idx !== -1) {
-              state.insights[idx] = {
-                ...data.updated_insight,
-                id: targetId,
-                private: state.insights[idx].private,
-              };
-              renderAnalysis();
-              showStatus(`Insight ${targetId} reshaped with your updated context!`, "success");
-            }
-            state.challengeTarget = null;
-            el("challenge-target-banner").classList.add("hidden");
-          } else {
-            hideStatus();
-          }
-        } catch (err) {
-          showStatus(err.message, "error");
-        } finally {
-          setBusy(btn, false);
-        }
-      });
-
-      el("btn-export").addEventListener("click", async () => {
-        if (!state.records.length) {
-          showStatus("Load records before generating plan and story.", "error");
-          return;
-        }
-        const btn = el("btn-export");
-        try {
-          setBusy(btn, true, "Delegating to subagent...");
-          showStatus("Filtering private entries on backend & delegating to plan-story-writer...", "info", true);
-          const res = await fetch("/api/export", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              records: state.records,
-              insights: state.insights,
-              summary: state.summary,
-            }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Export failed.");
-
-          const privacy = data.privacy || {};
-          const excl = privacy.total_excluded ?? 0;
-          const badge = el("privacy-confirmation");
-          badge.textContent = `${excl} private item${excl === 1 ? "" : "s"} excluded from shareable story (${privacy.public_records_used ?? 0} public records used).`;
-          badge.classList.remove("hidden");
-
-          // Render Plan
-          const plan = data.plan || {};
-          el("plan-theme").textContent = plan.theme || "Focused & Sustainable Growth";
-
-          const stopUl = el("plan-stop");
-          stopUl.textContent = "";
-          (plan.stop_doing || []).forEach((item) => {
-            const li = document.createElement("li");
-            li.textContent = item;
-            stopUl.appendChild(li);
-          });
-
-          const keepUl = el("plan-keep");
-          keepUl.textContent = "";
-          (plan.keep_doing || []).forEach((item) => {
-            const li = document.createElement("li");
-            li.textContent = item;
-            keepUl.appendChild(li);
-          });
-
-          const qWrap = el("plan-quarters");
-          qWrap.textContent = "";
-          (plan.quarters || []).forEach((q) => {
-            const box = document.createElement("div");
-            box.className = "rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5";
-            const head = document.createElement("p");
-            head.className = "text-xs font-bold text-slate-900";
-            head.textContent = `${q.quarter}: ${q.focus}`;
-            const body = document.createElement("p");
-            body.className = "text-xs sm:text-sm text-slate-700 mt-0.5";
-            body.textContent = q.milestone;
-            box.appendChild(head);
-            box.appendChild(body);
-            qWrap.appendChild(box);
-          });
-
-          // Render Shareable Story
-          const story = data.story || {};
-          state.storyTitle = story.title || "Year in Review";
-          state.storyMarkdown = story.markdown || "";
-          el("story-title").textContent = state.storyTitle;
-          el("story-markdown").value = state.storyMarkdown;
-
-          el("export-empty").classList.add("hidden");
-          el("export-content").classList.remove("hidden");
-          showStatus("Next-Year Plan and privacy-filtered Shareable Story generated!", "success");
-          el("step-export").scrollIntoView({ behavior: "smooth" });
-        } catch (err) {
-          showStatus(err.message, "error");
-        } finally {
-          setBusy(btn, false);
-        }
-      });
-
-      el("btn-copy-story").addEventListener("click", async () => {
-        if (!state.storyMarkdown) return;
-        try {
-          await navigator.clipboard.writeText(state.storyMarkdown);
-          showStatus("Shareable Markdown story copied to clipboard!", "success");
-        } catch {
-          showStatus("Copy failed — please select and copy the text manually.", "error");
-        }
-      });
-
-      el("btn-download-story").addEventListener("click", () => {
-        if (!state.storyMarkdown) return;
-        const blob = new Blob([state.storyMarkdown], { type: "text/markdown;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "year-in-review-story.md";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      });
-    })();
-  </script>
 </body>
 </html>

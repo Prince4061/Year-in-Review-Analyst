@@ -1,45 +1,48 @@
-# Product Requirements Document (PRD): Year-in-Review Analyst (DeepAgents Edition)
+# Product Requirements Document (PRD): Year-in-Review Analyst
 
 ## 1. Product Overview & Objective
-**Year-in-Review Analyst** is a GenAI-powered multi-agent web application that transforms an individual's or team's scattered annual data (journal notes, calendar exports, expense/activity CSVs, project logs, and retrospectives) into an honest, evidence-backed reflection.
+**Year-in-Review Analyst** is a GenAI-powered web application that transforms an individual's or team's scattered annual data (journal notes, calendar exports, expense/activity CSVs, project logs, and retrospectives) into an honest, evidence-backed reflection.
 
-Instead of generating generic summaries, the system uses a **LangChain DeepAgent** orchestrator that delegates work to specialized subagents to uncover patterns, turning points, and blind spots—tying every insight to specific evidence, plainly admitting when evidence is thin, allowing users to interrogate or challenge conclusions, and converting findings into a realistic next-year plan plus a strictly privacy-filtered shareable story.
+Instead of generating generic summaries, the system uses a deterministic orchestrator with specialized GenAI roles to uncover patterns, turning points, and blind spots. Every insight must be tied to specific evidence, evidence gaps must be admitted plainly, users can interrogate or challenge conclusions, and findings convert into a realistic next-year plan plus a strictly privacy-filtered shareable story.
+
+The project is built for the PromptWars **Year-in-Review Analyst** warm-up challenge.
 
 ---
 
 ## 2. Judging Criteria Alignment
-This architecture is designed to score across all six evaluation parameters:
 
-| Impact Level | Parameter | Implementation Strategy |
+| Impact Level | Parameter | Implementation |
 | :--- | :--- | :--- |
 | **High Impact** | **Problem Statement Alignment** | Multi-format ingestion, evidence-backed insights, thin-evidence admission, interactive Q&A/pushback, next-year plan, and backend-enforced privacy filtering for shareable stories. |
-| **High Impact** | **Code Quality** | Modular Flask backend (`app.py`, `services/parser.py`, `services/ai_engine.py`), clean separation of concerns, and structured multi-agent delegation via LangChain DeepAgents. |
-| **Medium Impact** | **Security** | `.env` API key isolation, 2MB upload cap, strict file extension whitelist (`.csv`, `.txt`, `.md`, `.json`), and XSS-safe frontend rendering. |
-| **Medium Impact** | **Efficiency** | Character-bounded prompt payloads (`30,000` chars), fast `gpt-4o-mini` execution, async UI loading states during subagent delegation, and graceful error handling. |
-| **Low Impact** | **Testing** | Automated `pytest` suite covering extension validation, CSV/text parsing, and backend privacy filtering. |
-| **Low Impact** | **Accessibility** | Semantic HTML5 (`<main>`, `<section>`, `<label>`), keyboard-navigable controls, `aria-live="polite"` status updates, and high-contrast UI. |
+| **High Impact** | **Code Quality** | Clear separation between Flask routing, ingestion/privacy (`parser.py`), and GenAI orchestration (`ai_engine.py`). Typed service boundaries, Pydantic schemas, centralized error handling, and Ruff-clean Python. |
+| **Medium Impact** | **Security** | API-key isolation, strict input and upload limits, file-extension whitelist, prompt-injection boundary, safe error messages, strict CSP and security headers, `no-store` API responses, and debug defaulting to off. |
+| **Medium Impact** | **Efficiency** | Deterministic routing with one structured GenAI call per specialist (instead of an extra LLM tool-selection round-trip), parallel plan/story calls, reusable model clients, compact bounded prompts, local static assets, and a threaded Gunicorn worker. |
+| **Low Impact** | **Testing** | 90 automated tests covering parser edge cases, privacy, prompt budgets, specialist call counts, parallel export, API validation, upload limits, security headers, and accessible markup. |
+| **Low Impact** | **Accessibility** | Semantic landmarks, skip link, labelled controls, logical headings, live status regions, busy states, preserved keyboard focus, reduced-motion support, and visible focus outlines. |
 
 ---
 
-## 3. Multi-Agent Architecture (LangChain DeepAgents)
-To deliver a resilient, thoughtfully connected workflow, the AI layer uses `create_deep_agent` (built on LangGraph) powered by OpenAI `gpt-4o-mini`.
+## 3. Specialist Architecture
 
-### Lead Orchestrator (`deep_agent`)
-Receives user intent, routes tasks to the appropriate specialist subagent, verifies evidence compliance and honesty, and returns a structured response.
+### Deterministic Orchestrator
+`services/ai_engine.py` routes each operation to its specialist based on the API task. It verifies and filters inputs, applies prompt budgets, validates structured outputs, and enforces privacy. It does **not** spend an extra LLM call just to choose which tool to invoke.
 
-### Specialized Subagents
-* **`evidence-analyst`**: Analyzes raw uploaded/pasted records to extract **Patterns**, **Turning Points**, and **Blind Spots**. Enforces strict citation of record IDs/dates/quotes and explicitly flags **Thin Evidence** areas where data is sparse.
-* **`challenge-coach`**: Handles interactive user Q&A (e.g., *"Which months drained me most, and why?"*) and **Challenge/Reshape** requests. Incorporates user pushback or additional context to revise conclusions with updated citations.
-* **`plan-story-writer`**: Generates two distinct outputs—a realistic **Next-Year Action Plan** (using full insights) and a **Shareable Year-in-Review Story** (built strictly from backend-filtered public records and insights).
+### Specialists
+* **`evidence-analyst`** — One structured GenAI call. Extracts Patterns, Turning Points, Blind Spots, and Thin Evidence areas with record-ID citations. The backend downgrades confidence when no known record ID is cited.
+* **`challenge-coach`** — One structured GenAI call. Answers grounded Q&A and handles **Challenge / Reshape** pushback, returning a revised insight with the same ID.
+* **`plan-story-writer`** — Two independent structured GenAI calls. The plan may use all insights. The story receives only backend-filtered public records and insights, and the two calls run in parallel. If nothing is public, the story call is skipped and an honest fallback is returned.
+
+### Why the original LLM routing layer was removed
+The first iteration wrapped every specialist in a LangChain DeepAgent orchestrator. That added a model round-trip for tool selection and another for the final answer, plus a large dependency tree. Since the task-to-specialist mapping is known deterministically, the orchestrator now routes in Python while each specialist continues to use a real GenAI call. This keeps role separation, reduces latency and token cost, and makes behavior easier to test.
 
 ---
 
 ## 4. End-to-End User Flow
-1. **Ingest Data**: User uploads `.csv`, `.txt`, `.md`, or `.json` files, pastes raw notes, or clicks **Load Sample Year Data** for an instant demo.
-2. **Set Privacy Boundaries**: User toggles **Mark as Private** on any sensitive entry (e.g., medical notes, financial details, personal conflicts).
-3. **Deep Analysis**: Orchestrator delegates to `evidence-analyst` to display Summary, Patterns, Turning Points, Blind Spots, Evidence Citations, Confidence Levels, and Thin Evidence Areas.
-4. **Interrogate & Challenge**: User asks follow-up questions in chat or clicks **Challenge / Reshape** on any insight; orchestrator delegates to `challenge-coach` to answer or update the conclusion live.
-5. **Export Plan & Story**: Backend strips all `private: true` entries before delegating to `plan-story-writer`, returning a realistic quarterly plan and a copyable/downloadable privacy-safe story.
+1. **Ingest Data**: Upload `.csv`, `.txt`, `.md`, or `.json` files, paste raw notes, or click **Load Sample Year Data**.
+2. **Set Privacy Boundaries**: Toggle **Private** on any record or insight.
+3. **Analyze**: `evidence-analyst` displays Summary, Patterns, Turning Points, Blind Spots, Evidence Citations, Confidence Levels, and Thin Evidence Areas.
+4. **Interrogate & Challenge**: Ask follow-up questions in chat or choose **Challenge / Reshape** on any insight; `challenge-coach` answers or updates the insight.
+5. **Export**: Backend strips all private records and private-citing insights before `plan-story-writer` generates the story. The user receives a Q1–Q4 plan and a copyable/downloadable story.
 
 ---
 
@@ -47,77 +50,109 @@ Receives user intent, routes tasks to the appropriate specialist subagent, verif
 
 ### FR-1: Multi-Format Ingestion & Sample Dataset
 * Parse `.csv`, `.txt`, `.md`, `.json`, and pasted text into normalized records (`id`, `source`, `content`, `private`).
-* Include a **1-Click Sample Year Data** button containing realistic journal notes, activity/expense logs, intentional thin-evidence gaps, and sensitive entries for frictionless evaluation.
+* Ensure IDs are unique across uploads so citations and privacy checks stay unambiguous.
+* Include a one-click sample dataset with journal notes, activity/expense logs, intentional thin-evidence gaps, and sensitive entries.
 
 ### FR-2: Backend-Enforced Privacy Controls
 * Users can mark any record or insight as **Private**.
-* Before calling `plan-story-writer` for the shareable story, `parser.py` (`filter_public_records`) strictly removes all private items so they never enter the shareable story prompt.
-* UI displays a clear confirmation badge: *"X private items excluded from shareable story."*
+* Before building the shareable story prompt, the backend removes every private record and every insight marked private or citing a private record ID.
+* The UI displays a confirmation badge with excluded item counts and public data counts.
+* If nothing is shareable, no story model call is made and the UI reports that honestly.
 
 ### FR-3: Evidence-Backed Insights & Thin-Evidence Admission
-* Every insight must include `category`, `title`, `finding`, `evidence[]`, `confidence` (`High` | `Medium` | `Thin`), and `evidence_note`.
-* Zero fabrication: if a topic or time period lacks sufficient data, the agent must plainly admit that evidence is thin.
+* Each insight includes `category`, `title`, `finding`, `evidence[]`, `confidence`, and `evidence_note` with a thin-evidence admission when applicable.
+* Zero fabrication: the system prompt forbids inventing facts/months, and an insight without a recognized record citation is downgraded to Thin confidence.
 
 ### FR-4: Interactive Q&A & Challenge/Reshape
-* Chat interface for open-ended questions grounded in uploaded records.
-* Dedicated **Challenge / Reshape** action allowing users to push back on conclusions and receive an updated, reshaped insight.
+* Chat interface for questions grounded in uploaded records.
+* A Challenge / Reshape action lets users push back and receive a revised structured insight with the same ID.
 
 ### FR-5: Actionable Next-Year Plan & Shareable Story
-* **Next-Year Plan**: Includes a one-line theme, `Stop Doing`, `Keep Doing`, and `Q1–Q4` milestones.
-* **Shareable Story**: Clean Markdown narrative ready to copy or download, guaranteed free of private-marked content.
+* **Next-Year Plan**: one-line theme, Stop Doing, Keep Doing, and Q1–Q4 milestones.
+* **Shareable Story**: Markdown narrative generated strictly from public records and public insights.
+
+### FR-6: Resilience and Input Validation
+* Per-request upload cap (2MB), file-count cap (20), record-count cap (600), and chat-question cap (2,000 characters).
+* JSON request fields are type-checked before model calls.
+* Missing configuration returns 503 with a safe message; unexpected failures return generic 500 responses without exception details.
 
 ---
 
 ## 6. Technical Specification
 
 ### Tech Stack
-* **Backend**: Python 3.10+, Flask
-* **AI Framework**: LangChain (`langchain-openai`), LangChain DeepAgents (`deepagents`)
-* **LLM**: OpenAI `gpt-4o-mini`
-* **Frontend**: HTML5, Tailwind CSS (CDN), Vanilla JavaScript
-* **Testing**: `pytest`
+* **Backend**: Python 3.10+ (tested on 3.13), Flask 3.1, Gunicorn.
+* **GenAI**: `langchain-openai` `ChatOpenAI.with_structured_output` with Pydantic schemas; default model `gpt-4o-mini`.
+* **Frontend**: Semantic HTML5, locally compiled Tailwind CSS, vanilla JavaScript. No CDN and no frontend framework.
+* **Testing**: pytest, Ruff, headless browser smoke + axe accessibility audit.
+* **Deployment**: Render / Procfile with a threaded Gunicorn worker.
 
 ### Project Structure
 ```text
 year-in-review-analyst/
-├── .env
+├── .env.example
 ├── .gitignore
 ├── requirements.txt
 ├── app.py
+├── Procfile
+├── render.yaml
 ├── services/
 │   ├── __init__.py
 │   ├── parser.py
 │   └── ai_engine.py
 ├── templates/
 │   └── index.html
-└── tests/
-    └── test_app.py
+├── static/
+│   ├── app.js
+│   ├── styles.css
+│   └── favicon.svg
+├── assets/
+│   └── tailwind.css
+├── sample_data/
+├── tests/
+│   ├── conftest.py
+│   ├── test_app.py
+│   ├── test_ai_engine.py
+│   └── test_parser.py
+├── README.md
+└── year_in_review_analyst_prd.md
 ```
 
 ### REST API Endpoints
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/` | `GET` | Serves the accessible single-page web UI. |
+| `/` | `GET` | Serves the accessible single-page UI. |
 | `/api/health` | `GET` | Health check (`{"status": "ok"}`). |
+| `/api/sample` | `GET` | Returns the sample dataset. |
 | `/api/parse` | `POST` | Parses uploaded files and pasted text into structured records. |
-| `/api/analyze` | `POST` | Invokes `deep_agent` (`evidence-analyst`) on parsed records. |
-| `/api/chat` | `POST` | Invokes `deep_agent` (`challenge-coach`) for Q&A or insight reshaping. |
-| `/api/export` | `POST` | Applies backend privacy filter and invokes `deep_agent` (`plan-story-writer`). |
+| `/api/analyze` | `POST` | Runs the `evidence-analyst` structured call. |
+| `/api/chat` | `POST` | Runs the `challenge-coach` structured call for Q&A or reshaping. |
+| `/api/export` | `POST` | Applies backend privacy filters and runs plan/story generation. |
+
+### Configuration
+| Variable | Default | Notes |
+| :--- | :--- | :--- |
+| `OPENAI_API_KEY` | — | Required. Never committed. |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Any structured-output-capable OpenAI chat model. |
+| `FLASK_DEBUG` | `false` | Keep off outside local debugging. |
+| `PORT` | `5000` | Local Flask port. |
 
 ---
 
 ## 7. Non-Functional Requirements
-* **Security**: `OPENAI_API_KEY` stored only in `.env` (excluded via `.gitignore`); `MAX_CONTENT_LENGTH = 2MB`; strict extension validation; safe DOM rendering (`textContent`).
-* **Resilience & UX**: All agent calls wrapped in `try/except` with clear UI error banners; explicit loading indicators (*"Delegating to subagent..."*) to handle multi-step DeepAgent latency (typically 5–10 seconds).
-* **Testing**: `pytest` suite verifying file extension checks, CSV/text parsing, and private record exclusion.
-* **Accessibility**: Keyboard-accessible controls, semantic landmarks, clear focus states, and WCAG-friendly contrast.
+* **Security**: Strict CSP with no inline script/style, `nosniff`, frame denial, no-referrer, permissions policy, API `no-store`, 2MB request cap, sanitized labels, prompt-injection boundary, safe error messages, and no debug mode by default.
+* **Efficiency**: One model call per specialist, parallel plan/story, reusable clients, compact bounded prompts, local assets, and dependency removal.
+* **Testing**: 90 tests run offline; live smoke and browser flows verified manually without committing provider secrets.
+* **Accessibility**: Keyboard-operable controls, focus restoration, semantic labels, live announcements, reduced motion, and WCAG-friendly contrast.
+* **Maintainability**: Service boundaries, typed schemas, centralized validation, and documented frontend build command.
 
 ---
 
 ## 8. Delivery Checklist
-- [ ] Local Flask + DeepAgents server running cleanly on `localhost:5000`.
-- [ ] All 3 subagents (`evidence-analyst`, `challenge-coach`, `plan-story-writer`) verified end-to-end.
-- [ ] `pytest` passing 100%.
-- [ ] Clean `README.md` with setup steps and architecture overview.
-- [ ] Live deployment (Render or Cloudflare Tunnel) ready for evaluator testing.
+- [x] Flask server with sample data, formatting, and privacy filtering running locally.
+- [x] All three specialist roles verified end-to-end.
+- [x] Automated tests passing.
+- [x] Clean README with setup and architecture overview.
+- [x] Deployment files ready for a Render web service.
+- [x] Accessibility and security headers verified in a browser.
