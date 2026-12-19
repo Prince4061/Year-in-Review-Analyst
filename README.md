@@ -25,6 +25,15 @@ This is a deliberate efficiency improvement over the first version, which used L
 
 The shareable story has a hard backend privacy boundary: private records are removed first, and any insight that is marked private or cites a private record ID is removed before the story prompt is built. If nothing is shareable, the app returns an honest fallback instead of calling the model.
 
+## Interface
+
+The deployed UI is a chat-first workspace:
+
+- **Left data panel** — upload/paste/sample ingestion, record counts, and per-record privacy controls.
+- **Assistant timeline** — one scrollable conversation containing the analysis message (summary, thin-evidence warnings, insight cards), chat bubbles, and the plan/story message.
+- **Fixed composer** — status/live region, quick prompts, analyze/export actions, and the chat input stay visible without page-level scrolling on desktop.
+- On narrow screens the data panel stacks above the conversation; on desktop both panels manage their own scroll regions.
+
 ## Project Structure
 
 ```text

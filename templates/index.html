@@ -12,293 +12,301 @@
   <script src="{{ url_for('static', filename='js/render.js') }}" defer></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased lg:overflow-hidden">
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-slate-900 focus:shadow-lg">
     Skip to main content
   </a>
 
-  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 font-bold text-sm" aria-hidden="true">YR</span>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Year-in-Review Analyst</h1>
-          <span class="hidden sm:inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
-            Evidence-Backed GenAI
+  <div class="flex min-h-screen flex-col bg-slate-50 lg:h-screen lg:overflow-hidden">
+    <header class="shrink-0 border-b border-slate-800 bg-slate-900 text-white">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold" aria-hidden="true">YR</span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base font-bold tracking-tight sm:text-lg">Year-in-Review Analyst</h1>
+              <span class="hidden rounded-full border border-indigo-400/30 bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-100 sm:inline-flex">Evidence-backed GenAI</span>
+            </div>
+            <p class="mt-0.5 truncate text-xs text-slate-300">Honest reflection, interactive pushback, and privacy-filtered storytelling.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-emerald-100">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
+            Private by design
           </span>
-        </div>
-        <p class="text-xs sm:text-sm text-slate-300 mt-1">
-          Evidence-backed reflection, thin-evidence honesty, interactive pushback, and privacy-filtered storytelling.
-        </p>
-      </div>
-      <nav aria-label="Quick navigation" class="flex flex-wrap gap-2 text-xs font-medium">
-        <a href="#step-ingest" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">1. Ingest</a>
-        <a href="#step-analysis" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">2. Analyze</a>
-        <a href="#step-chat" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">3. Challenge</a>
-        <a href="#step-export" class="inline-flex min-h-10 items-center px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 min-w-11 justify-center">4. Export</a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-    <noscript>
-      <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
-        JavaScript is required to upload, analyze, and export your year-in-review. Please enable it and reload the page.
-      </div>
-    </noscript>
-
-    <!-- Accessible live status banner. The message is the live region, not the Dismiss button. -->
-    <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <span id="status-spinner" class="hidden inline-block w-4 h-4 shrink-0 border-2 border-current border-t-transparent rounded-full animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
-        <span id="status-message" role="status" aria-live="polite" aria-atomic="true" class="break-words"></span>
-      </div>
-      <button type="button" id="status-close" aria-label="Dismiss notification" class="inline-flex min-h-9 items-center px-2 text-xs underline font-semibold hover:opacity-80">
-        Dismiss
-      </button>
-    </div>
-
-    <!-- Separate polite announcer for count and privacy changes. -->
-    <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-
-    <!-- Step 1: Ingest Data -->
-    <section id="step-ingest" aria-labelledby="heading-ingest" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 id="heading-ingest" tabindex="-1" class="text-lg font-bold text-slate-900">1. Ingest Your Year Data</h2>
-          <p class="text-sm text-slate-600 mt-0.5">
-            Upload <code>.csv</code>, <code>.txt</code>, <code>.md</code>, or <code>.json</code> files (2MB total), paste raw notes, or load the sample dataset.
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-load-sample" class="inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
-            Load Sample Year Data
-          </button>
-          <button type="button" id="btn-clear-records" class="inline-flex min-h-11 items-center justify-center px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
-            Clear All
-          </button>
+          <span class="hidden rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-slate-300 md:inline-flex">OpenAI · gpt-4o-mini</span>
         </div>
       </div>
+    </header>
 
-      <form id="parse-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="space-y-2">
-          <label for="file-input" class="block text-sm font-semibold text-slate-800">Upload files (.csv, .txt, .md, .json)</label>
-          <input
-            id="file-input"
-            name="files"
-            type="file"
-            multiple
-            accept=".csv,.txt,.md,.json"
-            aria-describedby="file-help"
-            class="block w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-300 rounded-lg p-2 bg-slate-50"
-          />
-          <p id="file-help" class="text-xs text-slate-500">Strict server-side extension whitelist, maximum 20 files, and a 2MB request cap.</p>
-        </div>
-
-        <div class="space-y-2">
-          <label for="paste-input" class="block text-sm font-semibold text-slate-800">Or paste journal notes / logs</label>
-          <textarea
-            id="paste-input"
-            name="pasted_text"
-            rows="4"
-            aria-describedby="paste-help"
-            placeholder="2026-01-12: Shipped v1 milestone...&#10;&#10;2026-03-04: Energy dipped after back-to-back sprints..."
-            class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
-          ></textarea>
-          <p id="paste-help" class="text-xs text-slate-500">Blank lines become separate records. The whole request must stay under 2MB.</p>
-        </div>
-
-        <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
-          <button type="submit" id="btn-parse" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-semibold transition">
-            Parse &amp; Add Records
-          </button>
-          <div class="flex flex-wrap gap-3 text-xs font-semibold" role="group" aria-label="Record counts">
-            <span id="badge-total" class="inline-flex min-h-8 items-center px-3 py-1 rounded-full bg-slate-100 text-slate-800">0 total records</span>
-            <span id="badge-public" class="inline-flex min-h-8 items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">0 public</span>
-            <span id="badge-private" class="inline-flex min-h-8 items-center px-3 py-1 rounded-full bg-rose-100 text-rose-800">0 private</span>
-          </div>
-        </div>
-      </form>
-
-      <!-- Records Table & Privacy Controls -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-slate-800">Parsed Records &amp; Privacy Boundaries</h3>
-          <span class="text-xs text-slate-500">Toggle <strong>Private</strong> to exclude sensitive items from the shareable story.</span>
-        </div>
-        <div id="records-container" role="list" aria-label="Parsed records and privacy controls" tabindex="0" class="border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-80 overflow-y-auto bg-white">
-          <p id="records-empty" role="listitem" class="p-6 text-sm text-slate-500 text-center">
-            No records loaded yet. Click <strong>Load Sample Year Data</strong> for an instant demo.
-          </p>
-        </div>
-      </div>
-
-      <div class="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100">
-        <p class="text-xs text-slate-500">
-          The orchestrator routes records to <code>evidence-analyst</code> for Patterns, Turning Points, Blind Spots &amp; Thin Evidence.
-        </p>
-        <button type="button" id="btn-analyze" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
-          Run Analysis
-        </button>
-      </div>
-    </section>
-
-    <!-- Step 2: Analysis Results -->
-    <section id="step-analysis" aria-labelledby="heading-analysis" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="heading-analysis" tabindex="-1" class="text-lg font-bold text-slate-900">2. Evidence-Backed Insights</h2>
-          <p class="text-sm text-slate-600 mt-0.5">
-            Every finding cites exact record IDs and plainly flags thin evidence when data is sparse.
-          </p>
-        </div>
-        <span id="analysis-agent-badge" class="hidden text-xs font-mono px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200"></span>
-      </div>
-
-      <div id="analysis-empty" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-        Run Analysis after loading your records to uncover Patterns, Turning Points, Blind Spots, and Thin Evidence areas.
-      </div>
-
-      <div id="analysis-content" class="hidden space-y-6">
-        <!-- Executive Summary -->
-        <article class="rounded-xl bg-indigo-50 border border-indigo-200 p-5" aria-labelledby="summary-heading">
-          <h3 id="summary-heading" class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1.5">Honest Executive Summary</h3>
-          <p id="analysis-summary" class="text-sm sm:text-base text-slate-900 leading-relaxed"></p>
-        </article>
-
-        <!-- Thin Evidence Areas -->
-        <article id="thin-evidence-box" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-5" aria-labelledby="thin-evidence-heading">
-          <h3 id="thin-evidence-heading" class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-2">Thin Evidence Areas (Admitted Data Gaps)</h3>
-          <ul id="thin-evidence-list" class="list-disc pl-5 space-y-1 text-sm text-amber-950"></ul>
-        </article>
-
-        <!-- Insights Grid -->
-        <div id="insights-grid" aria-label="Evidence-backed insights" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </div>
-    </section>
-
-    <!-- Step 3: Interactive Q&A & Challenge / Reshape -->
-    <section id="step-chat" aria-labelledby="heading-chat" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="heading-chat" tabindex="-1" class="text-lg font-bold text-slate-900">3. Interrogate &amp; Challenge (<code>challenge-coach</code>)</h2>
-          <p class="text-sm text-slate-600 mt-0.5">
-            Ask follow-up questions or choose <strong>Challenge / Reshape</strong> on any insight to push back with context.
-          </p>
-        </div>
-      </div>
-
-      <!-- Active Challenge Target Banner -->
-      <div id="challenge-target-banner" class="hidden rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 flex flex-wrap items-start justify-between gap-3" role="region" aria-labelledby="challenge-target-label">
-        <div>
-          <p id="challenge-target-label" class="text-xs font-bold uppercase tracking-wide text-purple-800">Challenging Insight</p>
-          <p id="challenge-target-text" class="text-sm font-medium text-purple-950 mt-0.5"></p>
-        </div>
-        <button type="button" id="btn-cancel-challenge" aria-label="Cancel challenge" class="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-purple-800 underline">
-          Cancel
-        </button>
-      </div>
-
-      <!-- Chat Log -->
-      <div id="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with challenge coach" tabindex="0" class="border border-slate-200 rounded-xl bg-slate-50 p-4 space-y-3 min-h-[160px] max-h-96 overflow-y-auto">
-        <p id="chat-empty" class="text-sm text-slate-500 text-center py-6">
-          Try asking: <em>"Which months drained me most, and why?"</em> or <em>"Where am I fooling myself based on the logs?"</em>
-        </p>
-      </div>
-
-      <form id="chat-form" class="flex flex-col sm:flex-row gap-3">
-        <label for="chat-input" class="sr-only">Ask a question or challenge an insight</label>
-        <input
-          id="chat-input"
-          type="text"
-          maxlength="2000"
-          aria-describedby="chat-help"
-          placeholder="Ask a question grounded in your records or push back on a conclusion..."
-          class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-        />
-        <button type="submit" id="btn-chat-send" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-semibold transition">
-          Send to Coach
-        </button>
-      </form>
-      <p id="chat-help" class="sr-only">Maximum 2000 characters. Questions are answered only from your loaded records and insights.</p>
-    </section>
-
-    <!-- Step 4: Next-Year Plan & Privacy-Filtered Shareable Story -->
-    <section id="step-export" aria-labelledby="heading-export" aria-busy="false" class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 id="heading-export" tabindex="-1" class="text-lg font-bold text-slate-900">4. Next-Year Plan &amp; Shareable Story</h2>
-          <p class="text-sm text-slate-600 mt-0.5">
-            The backend removes every <code>private: true</code> record and any insight citing one before calling <code>plan-story-writer</code> for the shareable story.
-          </p>
-        </div>
-        <button type="button" id="btn-export" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">
-          Generate Plan &amp; Story
-        </button>
-      </div>
-
-      <!-- Privacy Exclusion Confirmation Badge -->
-      <div id="privacy-confirmation" class="hidden rounded-xl bg-emerald-50 border border-emerald-300 px-4 py-3 text-sm font-semibold text-emerald-900" role="status" aria-live="polite" aria-atomic="true"></div>
-
-      <div id="export-empty" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-        Choose <strong>Generate Plan &amp; Story</strong> to build your realistic Q1–Q4 plan and privacy-safe Markdown narrative.
-      </div>
-
-      <div id="export-content" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Next-Year Plan -->
-        <article class="rounded-xl border border-slate-200 bg-white p-5 space-y-4" aria-labelledby="plan-theme">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Next-Year Action Plan</span>
-            <h3 id="plan-theme" class="text-lg font-bold text-slate-900 mt-1"></h3>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="rounded-lg bg-rose-50 border border-rose-200 p-3.5">
-              <h4 class="text-xs font-bold uppercase text-rose-800 mb-2">Stop Doing</h4>
-              <ul id="plan-stop" class="list-disc pl-4 space-y-1 text-sm text-rose-950"></ul>
-            </div>
-            <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5">
-              <h4 class="text-xs font-bold uppercase text-emerald-800 mb-2">Keep Doing</h4>
-              <ul id="plan-keep" class="list-disc pl-4 space-y-1 text-sm text-emerald-950"></ul>
-            </div>
-          </div>
-          <div>
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Q1–Q4 Milestones</h4>
-            <div id="plan-quarters" class="space-y-2"></div>
-          </div>
-        </article>
-
-        <!-- Shareable Story -->
-        <article class="rounded-xl border border-slate-200 bg-white p-5 flex flex-col gap-4" aria-labelledby="story-title">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[390px_minmax(0,1fr)]">
+      <!-- Data + privacy panel -->
+      <aside id="step-ingest" aria-labelledby="heading-ingest" aria-busy="false" class="flex max-h-[75vh] min-h-0 flex-col overflow-y-auto border-b border-slate-200 bg-white lg:max-h-none lg:border-b-0 lg:border-r">
+        <div class="space-y-5 p-4 sm:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Privacy-Filtered Shareable Story</span>
-              <h3 id="story-title" class="text-lg font-bold text-slate-900 mt-0.5"></h3>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" id="btn-copy-story" class="inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
-                Copy Markdown
-              </button>
-              <button type="button" id="btn-download-story" class="inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-                Download .md
-              </button>
+              <h2 id="heading-ingest" tabindex="-1" class="text-base font-bold text-slate-900">Your Year Data</h2>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">
+                Upload <code>.csv</code>, <code>.txt</code>, <code>.md</code>, or <code>.json</code> files (2MB total), paste notes, or use the sample.
+              </p>
             </div>
           </div>
-          <label for="story-markdown" class="sr-only">Shareable story Markdown</label>
-          <textarea
-            id="story-markdown"
-            readonly
-            rows="16"
-            aria-describedby="story-help"
-            class="w-full flex-1 rounded-lg border border-slate-300 bg-slate-50 p-3.5 font-mono text-xs sm:text-sm text-slate-900 leading-relaxed"
-          ></textarea>
-          <p id="story-help" class="text-xs text-slate-500">This story was generated from public records and insights only. Copy or download it to share.</p>
-        </article>
-      </div>
-    </section>
-  </main>
 
-  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-10 text-center text-xs text-slate-500">
-    Year-in-Review Analyst • Flask API + structured GenAI calls (OpenAI) • No account required
-  </footer>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-load-sample" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50">
+              Load Sample Data
+            </button>
+            <button type="button" id="btn-clear-records" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200">
+              Clear All
+            </button>
+          </div>
+
+          <form id="parse-form" class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div class="space-y-1.5">
+              <label for="file-input" class="block text-xs font-bold text-slate-700">Upload files</label>
+              <input
+                id="file-input"
+                name="files"
+                type="file"
+                multiple
+                accept=".csv,.txt,.md,.json"
+                aria-describedby="file-help"
+                class="block w-full rounded-lg border border-slate-300 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+              />
+              <p id="file-help" class="text-[11px] leading-relaxed text-slate-500">Strict extension whitelist, up to 20 files, 2MB request cap.</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="paste-input" class="block text-xs font-bold text-slate-700">Or paste journal notes / logs</label>
+              <textarea
+                id="paste-input"
+                name="pasted_text"
+                rows="3"
+                aria-describedby="paste-help"
+                placeholder="2026-01-12: Shipped v1 milestone...&#10;&#10;2026-03-04: Energy dipped after sprints..."
+                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400"
+              ></textarea>
+              <p id="paste-help" class="text-[11px] leading-relaxed text-slate-500">Blank lines become separate records.</p>
+            </div>
+
+            <button type="submit" id="btn-parse" class="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50">
+              Parse &amp; Add Records
+            </button>
+          </form>
+
+          <div class="flex flex-wrap gap-2 text-[11px] font-semibold" role="group" aria-label="Record counts">
+            <span id="badge-total" class="inline-flex min-h-7 items-center rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">0 total records</span>
+            <span id="badge-public" class="inline-flex min-h-7 items-center rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">0 public</span>
+            <span id="badge-private" class="inline-flex min-h-7 items-center rounded-full bg-rose-100 px-2.5 py-1 text-rose-800">0 private</span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Records &amp; privacy</h3>
+              <span class="text-[11px] text-slate-500">Private → hidden from story</span>
+            </div>
+            <div id="records-container" role="list" aria-label="Parsed records and privacy controls" tabindex="0" class="max-h-72 divide-y divide-slate-200 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+              <p id="records-empty" role="listitem" class="p-6 text-center text-xs text-slate-500">
+                No records yet. Click <strong>Load Sample Data</strong> for an instant demo.
+              </p>
+            </div>
+          </div>
+
+          <p class="rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-[11px] leading-relaxed text-indigo-900">
+            Private records and insights citing them are removed on the backend before the shareable story is generated.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Chat-first workspace -->
+      <main id="main-content" tabindex="-1" class="flex min-h-0 min-w-0 flex-col bg-slate-50">
+        <noscript>
+          <div class="m-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
+            JavaScript is required to upload, analyze, and export your year-in-review. Please enable it and reload the page.
+          </div>
+        </noscript>
+
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 sm:px-6">
+          <div>
+            <p class="text-sm font-bold text-slate-900">Year-in-Review Assistant</p>
+            <p class="text-xs text-slate-500">Understand your year, challenge the story, and plan what comes next.</p>
+          </div>
+          <span id="analysis-agent-badge" class="hidden rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-slate-700"></span>
+        </div>
+
+        <!-- Accessible live status banner -->
+        <div id="status-banner" class="mx-4 mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium sm:mx-6">
+          <div class="flex min-w-0 items-center gap-3">
+            <span id="status-spinner" class="hidden inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true"></span>
+            <span id="status-message" role="status" aria-live="polite" aria-atomic="true" class="break-words"></span>
+          </div>
+          <button type="button" id="status-close" aria-label="Dismiss notification" class="inline-flex min-h-9 items-center px-2 text-xs font-semibold underline hover:opacity-80">
+            Dismiss
+          </button>
+        </div>
+
+        <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+        <!-- Conversation feed: analysis + chat + export, all in one timeline -->
+        <div id="conversation-feed" role="region" aria-label="Assistant conversation" tabindex="0" class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
+          <!-- Assistant introduction -->
+          <article class="flex items-start gap-3">
+            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-[11px] font-bold text-white" aria-hidden="true">YR</span>
+            <div class="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">Year-in-Review Analyst</p>
+              <p class="text-sm leading-relaxed text-slate-800 sm:text-[15px]">
+                Hi! Start by loading your year data. I can find evidence-backed patterns, let you challenge my conclusions, and turn the result into a next-year plan and a privacy-safe story.
+              </p>
+              <div class="flex flex-wrap gap-2" aria-label="Suggested questions">
+                <button type="button" data-quick-prompt="Which months drained me most, and why?" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800">Which months drained me most?</button>
+                <button type="button" data-quick-prompt="Where am I fooling myself based on the logs?" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800">Where am I fooling myself?</button>
+                <button type="button" data-quick-prompt="What should I stop doing next year?" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800">What should I stop doing?</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Analysis message -->
+          <section id="step-analysis" aria-labelledby="heading-analysis" aria-busy="false" class="hidden flex items-start gap-3">
+            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-[11px] font-bold text-white" aria-hidden="true">YR</span>
+            <div class="min-w-0 flex-1 space-y-5 rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">Evidence analyst</p>
+                  <h2 id="heading-analysis" tabindex="-1" class="mt-0.5 text-lg font-bold text-slate-900">Evidence-Backed Insights</h2>
+                  <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Every finding cites exact record IDs and plainly flags thin evidence.</p>
+                </div>
+              </div>
+
+              <div id="analysis-content" class="space-y-5">
+                <article class="rounded-xl border border-indigo-200 bg-indigo-50 p-4" aria-labelledby="summary-heading">
+                  <h3 id="summary-heading" class="mb-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800">Honest Executive Summary</h3>
+                  <p id="analysis-summary" class="text-sm leading-relaxed text-slate-900"></p>
+                </article>
+
+                <article id="thin-evidence-box" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-4" aria-labelledby="thin-evidence-heading">
+                  <h3 id="thin-evidence-heading" class="mb-2 text-xs font-bold uppercase tracking-wider text-amber-900">Thin Evidence Areas (Admitted Data Gaps)</h3>
+                  <ul id="thin-evidence-list" class="list-disc space-y-1 pl-5 text-sm text-amber-950"></ul>
+                </article>
+
+                <div id="insights-grid" aria-label="Evidence-backed insights" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Chat conversation -->
+          <div id="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with the challenge coach" tabindex="0" class="space-y-3">
+            <p id="chat-empty" class="px-2 py-3 text-center text-xs text-slate-500">
+              Your questions and the coach's answers will appear here.
+            </p>
+          </div>
+
+          <!-- Export message -->
+          <section id="step-export" aria-labelledby="heading-export" aria-busy="false" class="hidden flex items-start gap-3">
+            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-[11px] font-bold text-white" aria-hidden="true">YR</span>
+            <div class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Plan &amp; story writer</p>
+                <h2 id="heading-export" tabindex="-1" class="mt-0.5 text-lg font-bold text-slate-900">Next-Year Plan &amp; Shareable Story</h2>
+                <p class="mt-0.5 text-xs leading-relaxed text-slate-500">The backend removes private records and private-citing insights before the story is generated.</p>
+              </div>
+
+              <div id="privacy-confirmation" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900" role="status" aria-live="polite" aria-atomic="true"></div>
+
+              <div id="export-content" class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <!-- Next-Year Plan -->
+                <article class="space-y-4 rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="plan-theme">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Next-Year Action Plan</span>
+                    <h3 id="plan-theme" class="mt-1 text-base font-bold text-slate-900"></h3>
+                  </div>
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 p-3">
+                      <h4 class="mb-2 text-xs font-bold uppercase text-rose-800">Stop Doing</h4>
+                      <ul id="plan-stop" class="list-disc space-y-1 pl-4 text-xs text-rose-950"></ul>
+                    </div>
+                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                      <h4 class="mb-2 text-xs font-bold uppercase text-emerald-800">Keep Doing</h4>
+                      <ul id="plan-keep" class="list-disc space-y-1 pl-4 text-xs text-emerald-950"></ul>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-700">Q1–Q4 Milestones</h4>
+                    <div id="plan-quarters" class="space-y-2"></div>
+                  </div>
+                </article>
+
+                <!-- Shareable Story -->
+                <article class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="story-title">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Privacy-Filtered Shareable Story</span>
+                      <h3 id="story-title" class="mt-0.5 text-base font-bold text-slate-900"></h3>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" id="btn-copy-story" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-200">
+                        Copy Markdown
+                      </button>
+                      <button type="button" id="btn-download-story" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                        Download .md
+                      </button>
+                    </div>
+                  </div>
+                  <label for="story-markdown" class="sr-only">Shareable story Markdown</label>
+                  <textarea
+                    id="story-markdown"
+                    readonly
+                    rows="14"
+                    aria-describedby="story-help"
+                    class="w-full flex-1 rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-900"
+                  ></textarea>
+                  <p id="story-help" class="text-[11px] leading-relaxed text-slate-500">Generated from public records and public insights only. Copy or download it to share.</p>
+                </article>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Composer -->
+        <section id="step-chat" aria-label="Assistant controls" aria-busy="false" class="shrink-0 space-y-3 border-t border-slate-200 bg-white/95 px-4 py-4 sm:px-6">
+          <div id="challenge-target-banner" class="hidden flex flex-wrap items-start justify-between gap-3 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3" role="region" aria-labelledby="challenge-target-label">
+            <div>
+              <p id="challenge-target-label" class="text-[11px] font-bold uppercase tracking-wide text-purple-800">Challenging insight</p>
+              <p id="challenge-target-text" class="mt-0.5 text-sm font-medium text-purple-950"></p>
+            </div>
+            <button type="button" id="btn-cancel-challenge" aria-label="Cancel challenge" class="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-purple-800 underline">
+              Cancel
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-analyze" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50">
+              Run Analysis
+            </button>
+            <button type="button" id="btn-export" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50">
+              Generate Plan &amp; Story
+            </button>
+            <span class="hidden text-[11px] text-slate-500 sm:inline">Analyze → challenge → export</span>
+          </div>
+
+          <form id="chat-form" class="flex flex-col gap-2 sm:flex-row">
+            <label for="chat-input" class="sr-only">Ask a question or challenge an insight</label>
+            <input
+              id="chat-input"
+              type="text"
+              maxlength="2000"
+              aria-describedby="chat-help"
+              placeholder="Ask about your year, or challenge an insight..."
+              class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400"
+            />
+            <button type="submit" id="btn-chat-send" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50">
+              Send
+            </button>
+          </form>
+          <p id="chat-help" class="sr-only">Maximum 2000 characters. Questions are answered only from your loaded records and insights.</p>
+        </section>
+      </main>
+    </div>
+  </div>
 </body>
 </html>

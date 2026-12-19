@@ -2,7 +2,7 @@
   "use strict";
 
   const {
-    state, el, errorMessage, showStatus, hideStatus, setBusy, setSectionBusy,
+    state, el, announce, errorMessage, showStatus, hideStatus, setBusy, setSectionBusy,
     focusAndScroll, requestJson, uniqueId, saveSession, restoreSession,
   } = window.YRA;
   const {
@@ -13,6 +13,14 @@
   // ---------- Event handlers ----------
 
   el("status-close").addEventListener("click", hideStatus);
+
+  document.querySelectorAll("[data-quick-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = el("chat-input");
+      input.value = button.dataset.quickPrompt || "";
+      focusAndScroll(input, "center");
+    });
+  });
 
   el("btn-load-sample").addEventListener("click", async () => {
     const button = el("btn-load-sample");
@@ -304,7 +312,7 @@
       el("story-title").textContent = state.storyTitle;
       el("story-markdown").value = state.storyMarkdown;
 
-      el("export-empty").classList.add("hidden");
+      el("step-export").classList.remove("hidden");
       el("export-content").classList.remove("hidden");
       focusAndScroll(el("heading-export"));
       showStatus("Next-Year Plan and privacy-filtered Shareable Story generated.", "success");

@@ -118,16 +118,13 @@
   }
 
   function renderAnalysis() {
-    const empty = el("analysis-empty");
-    const content = el("analysis-content");
+    const section = el("step-analysis");
     if (!state.summary && !state.insights.length) {
-      empty.classList.remove("hidden");
-      content.classList.add("hidden");
+      section.classList.add("hidden");
       return;
     }
 
-    empty.classList.add("hidden");
-    content.classList.remove("hidden");
+    section.classList.remove("hidden");
     el("analysis-summary").textContent = state.summary;
 
     const thinBox = el("thin-evidence-box");
@@ -319,7 +316,8 @@
     }
 
     log.appendChild(bubble);
-    log.scrollTop = log.scrollHeight;
+    const feed = el("conversation-feed");
+    if (feed) feed.scrollTop = feed.scrollHeight;
   }
 
   function resetChat() {
@@ -327,9 +325,8 @@
     log.textContent = "";
     const empty = document.createElement("p");
     empty.id = "chat-empty";
-    empty.className = "text-sm text-slate-500 text-center py-6";
-    empty.textContent =
-      "Try asking: \"Which months drained me most, and why?\" or \"Where am I fooling myself based on the logs?\"";
+    empty.className = "px-2 py-3 text-center text-xs text-slate-500";
+    empty.textContent = "Your questions and the coach's answers will appear here.";
     log.appendChild(empty);
 
     state.challengeTarget = null;
@@ -342,8 +339,8 @@
   function resetExport() {
     state.storyMarkdown = "";
     state.storyTitle = "Year in Review";
-    el("export-content").classList.add("hidden");
-    el("export-empty").classList.remove("hidden");
+    el("step-export").classList.add("hidden");
+    el("export-content").classList.remove("hidden");
     el("privacy-confirmation").classList.add("hidden");
     el("privacy-confirmation").textContent = "";
     el("plan-theme").textContent = "";

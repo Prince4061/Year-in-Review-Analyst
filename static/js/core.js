@@ -106,6 +106,21 @@
   function focusAndScroll(element, block = "start") {
     if (!element) return;
     element.focus({ preventScroll: true });
+
+    const feed = el("conversation-feed");
+    if (feed && feed.contains(element) && feed.scrollHeight > feed.clientHeight + 1) {
+      // Scroll the chat feed itself so the outer app shell never jumps.
+      const feedRect = feed.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+      const offset =
+        block === "center"
+          ? (feedRect.height - elementRect.height) / 2
+          : 16;
+      const top = feed.scrollTop + elementRect.top - feedRect.top - offset;
+      feed.scrollTo({ top: Math.max(0, top), behavior: motionBehavior() });
+      return;
+    }
+
     if (typeof element.scrollIntoView === "function") {
       element.scrollIntoView({ behavior: motionBehavior(), block });
     }

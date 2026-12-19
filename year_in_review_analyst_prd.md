@@ -83,7 +83,7 @@ The first iteration wrapped every specialist in a LangChain DeepAgent orchestrat
 ### Tech Stack
 * **Backend**: Python 3.10+ (tested on 3.13), Flask 3.1, Gunicorn.
 * **GenAI**: `langchain-openai` `ChatOpenAI.with_structured_output` with Pydantic schemas; default model `gpt-4o-mini`.
-* **Frontend**: Semantic HTML5, locally compiled Tailwind CSS, vanilla JavaScript. No CDN and no frontend framework.
+* **Frontend**: Semantic HTML5, locally compiled Tailwind CSS, modular vanilla JavaScript (`core.js`, `render.js`, `app.js`). Chat-first workspace with a data sidebar, assistant timeline, fixed composer, and tab-scoped session persistence. No CDN and no frontend framework.
 * **Testing**: pytest, Ruff, headless browser smoke + axe accessibility audit.
 * **Deployment**: Render / Procfile with a threaded Gunicorn worker.
 
