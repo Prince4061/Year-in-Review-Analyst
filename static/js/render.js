@@ -48,7 +48,7 @@
       meta.dataset.recordMeta = "true";
 
       const idBadge = document.createElement("span");
-      idBadge.className = "font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800";
+      idBadge.className = "font-mono font-bold px-2 py-0.5 rounded bg-cyan-50 text-cyan-900";
       idBadge.textContent = rec.id;
 
       const srcBadge = document.createElement("span");
@@ -112,8 +112,8 @@
   }
 
   function confidenceClasses(level) {
-    if (level === "High") return "bg-emerald-100 text-emerald-900 border-emerald-300";
-    if (level === "Medium") return "bg-indigo-100 text-indigo-900 border-indigo-300";
+    if (level === "High") return "bg-teal-100 text-teal-900 border-teal-300";
+    if (level === "Medium") return "bg-cyan-100 text-cyan-900 border-cyan-300";
     return "bg-amber-100 text-amber-900 border-amber-300";
   }
 
@@ -149,7 +149,7 @@
       const card = document.createElement("article");
       card.className =
         "rounded-xl border p-4 flex flex-col gap-3 " +
-        (ins.private ? "bg-rose-50/60 border-rose-300" : "bg-white border-slate-200");
+        (ins.private ? "bg-rose-50/60 border-rose-300" : "bg-white border-cyan-100");
       card.dataset.insightIndex = String(idx);
       card.setAttribute("aria-labelledby", `insight-title-${idx}`);
 
@@ -160,7 +160,7 @@
       leftBadges.className = "flex flex-wrap items-center gap-1.5";
 
       const category = document.createElement("span");
-      category.className = "text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white";
+      category.className = "text-xs font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-50";
       category.textContent = ins.category || "Insight";
 
       const confidence = document.createElement("span");
@@ -187,7 +187,7 @@
       finding.textContent = ins.finding;
 
       const evWrap = document.createElement("div");
-      evWrap.className = "rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1";
+      evWrap.className = "rounded-lg bg-cyan-50/40 border border-cyan-100 p-3 space-y-1";
       const evTitle = document.createElement("p");
       evTitle.className = "text-xs font-bold uppercase tracking-wide text-slate-600";
       evTitle.textContent = "Evidence Citations";
@@ -217,7 +217,7 @@
       const challengeBtn = document.createElement("button");
       challengeBtn.type = "button";
       challengeBtn.className =
-        "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-semibold";
+        "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold";
       challengeBtn.setAttribute("data-action", "challenge");
       challengeBtn.setAttribute(
         "aria-label",
@@ -252,7 +252,7 @@
         card.classList.toggle("bg-rose-50/60", isPrivate);
         card.classList.toggle("border-rose-300", isPrivate);
         card.classList.toggle("bg-white", !isPrivate);
-        card.classList.toggle("border-slate-200", !isPrivate);
+        card.classList.toggle("border-cyan-100", !isPrivate);
         privacyBtn.className = isPrivate
           ? CLASSES.insightPrivateButton
           : CLASSES.insightPublicButton;
@@ -288,14 +288,14 @@
     const bubble = document.createElement("div");
     bubble.className =
       role === "user"
-        ? "ml-auto max-w-2xl rounded-xl bg-slate-900 text-white px-4 py-3 text-sm"
-        : "mr-auto max-w-2xl rounded-xl bg-white border border-slate-200 text-slate-900 px-4 py-3 text-sm space-y-2";
+        ? "ml-auto max-w-2xl rounded-xl bg-cyan-950 text-cyan-50 px-4 py-3 text-sm"
+        : "mr-auto max-w-2xl rounded-xl bg-white border border-cyan-100 text-slate-900 px-4 py-3 text-sm space-y-2";
 
     const label = document.createElement("p");
     label.className =
       role === "user"
-        ? "text-[11px] font-bold uppercase tracking-wide text-slate-300 mb-1"
-        : "text-[11px] font-bold uppercase tracking-wide text-indigo-700 mb-1";
+        ? "text-[11px] font-bold uppercase tracking-wide text-cyan-200 mb-1"
+        : "text-[11px] font-bold uppercase tracking-wide text-cyan-800 mb-1";
     label.textContent =
       role === "user"
         ? "You"
@@ -325,7 +325,7 @@
     log.textContent = "";
     const empty = document.createElement("p");
     empty.id = "chat-empty";
-    empty.className = "px-2 py-3 text-center text-xs text-slate-500";
+    empty.className = "px-2 py-3 text-center text-xs text-slate-600";
     empty.textContent = "Your questions and the coach's answers will appear here.";
     log.appendChild(empty);
 
@@ -398,7 +398,7 @@
     quarterWrap.textContent = "";
     (Array.isArray(safePlan.quarters) ? safePlan.quarters : []).forEach((quarter) => {
       const box = document.createElement("div");
-      box.className = "rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5";
+      box.className = "rounded-lg border border-cyan-100 bg-cyan-50/40 px-3.5 py-2.5";
 
       const head = document.createElement("p");
       head.className = "text-xs font-bold text-slate-900";
