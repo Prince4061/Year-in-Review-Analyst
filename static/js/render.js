@@ -7,7 +7,7 @@
     const empty = document.createElement("p");
     empty.id = "records-empty";
     empty.setAttribute("role", "listitem");
-    empty.className = "p-6 text-sm text-slate-500 text-center";
+    empty.className = "p-6 text-sm text-stone-500 text-center";
     empty.textContent = "No records loaded yet. Click 'Load Sample Year Data' for an instant demo.";
     return empty;
   }
@@ -48,11 +48,11 @@
       meta.dataset.recordMeta = "true";
 
       const idBadge = document.createElement("span");
-      idBadge.className = "font-mono font-bold px-2 py-0.5 rounded bg-cyan-50 text-cyan-900";
+      idBadge.className = "font-mono font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-900";
       idBadge.textContent = rec.id;
 
       const srcBadge = document.createElement("span");
-      srcBadge.className = "text-slate-600 font-medium";
+      srcBadge.className = "text-stone-600 font-medium";
       srcBadge.textContent = rec.source;
 
       meta.appendChild(idBadge);
@@ -60,7 +60,7 @@
       if (rec.private) meta.appendChild(makePrivateTag());
 
       const content = document.createElement("p");
-      content.className = "text-sm text-slate-800 break-words leading-snug";
+      content.className = "text-sm text-stone-800 break-words leading-snug";
       content.textContent = rec.content;
 
       body.appendChild(meta);
@@ -112,8 +112,8 @@
   }
 
   function confidenceClasses(level) {
-    if (level === "High") return "bg-teal-100 text-teal-900 border-teal-300";
-    if (level === "Medium") return "bg-cyan-100 text-cyan-900 border-cyan-300";
+    if (level === "High") return "bg-emerald-100 text-emerald-900 border-emerald-300";
+    if (level === "Medium") return "bg-orange-100 text-orange-900 border-orange-300";
     return "bg-amber-100 text-amber-900 border-amber-300";
   }
 
@@ -149,7 +149,7 @@
       const card = document.createElement("article");
       card.className =
         "rounded-xl border p-4 flex flex-col gap-3 " +
-        (ins.private ? "bg-rose-50/60 border-rose-300" : "bg-white border-cyan-100");
+        (ins.private ? "bg-rose-50/60 border-rose-300" : "bg-white border-orange-100");
       card.dataset.insightIndex = String(idx);
       card.setAttribute("aria-labelledby", `insight-title-${idx}`);
 
@@ -160,7 +160,7 @@
       leftBadges.className = "flex flex-wrap items-center gap-1.5";
 
       const category = document.createElement("span");
-      category.className = "text-xs font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-50";
+      category.className = "text-xs font-bold px-2 py-0.5 rounded bg-orange-950 text-orange-50";
       category.textContent = ins.category || "Insight";
 
       const confidence = document.createElement("span");
@@ -171,7 +171,7 @@
       leftBadges.appendChild(confidence);
 
       const idLabel = document.createElement("span");
-      idLabel.className = "text-xs font-mono text-slate-500";
+      idLabel.className = "text-xs font-mono text-stone-500";
       idLabel.textContent = insightId;
 
       top.appendChild(leftBadges);
@@ -179,22 +179,22 @@
 
       const title = document.createElement("h3");
       title.id = `insight-title-${idx}`;
-      title.className = "text-base font-bold text-slate-900";
+      title.className = "text-base font-bold text-stone-900";
       title.textContent = ins.title;
 
       const finding = document.createElement("p");
-      finding.className = "text-sm text-slate-700 leading-relaxed";
+      finding.className = "text-sm text-stone-700 leading-relaxed";
       finding.textContent = ins.finding;
 
       const evWrap = document.createElement("div");
-      evWrap.className = "rounded-lg bg-cyan-50/40 border border-cyan-100 p-3 space-y-1";
+      evWrap.className = "rounded-lg bg-orange-50/40 border border-orange-100 p-3 space-y-1";
       const evTitle = document.createElement("p");
-      evTitle.className = "text-xs font-bold uppercase tracking-wide text-slate-600";
+      evTitle.className = "text-xs font-bold uppercase tracking-wide text-stone-600";
       evTitle.textContent = "Evidence Citations";
       evWrap.appendChild(evTitle);
 
       const evList = document.createElement("ul");
-      evList.className = "list-disc pl-4 space-y-1 text-xs text-slate-700";
+      evList.className = "list-disc pl-4 space-y-1 text-xs text-stone-700";
       (ins.evidence || []).forEach((evidence) => {
         const li = document.createElement("li");
         li.textContent = evidence;
@@ -208,11 +208,11 @@
       evWrap.appendChild(evList);
 
       const note = document.createElement("p");
-      note.className = "text-xs italic text-slate-600";
+      note.className = "text-xs italic text-stone-600";
       note.textContent = `Evidence note: ${ins.evidence_note || "None provided."}`;
 
       const actions = document.createElement("div");
-      actions.className = "mt-auto pt-2 flex flex-wrap gap-2 border-t border-slate-100";
+      actions.className = "mt-auto pt-2 flex flex-wrap gap-2 border-t border-stone-100";
 
       const challengeBtn = document.createElement("button");
       challengeBtn.type = "button";
@@ -252,7 +252,7 @@
         card.classList.toggle("bg-rose-50/60", isPrivate);
         card.classList.toggle("border-rose-300", isPrivate);
         card.classList.toggle("bg-white", !isPrivate);
-        card.classList.toggle("border-cyan-100", !isPrivate);
+        card.classList.toggle("border-orange-100", !isPrivate);
         privacyBtn.className = isPrivate
           ? CLASSES.insightPrivateButton
           : CLASSES.insightPublicButton;
@@ -288,14 +288,14 @@
     const bubble = document.createElement("div");
     bubble.className =
       role === "user"
-        ? "ml-auto max-w-2xl rounded-xl bg-cyan-950 text-cyan-50 px-4 py-3 text-sm"
-        : "mr-auto max-w-2xl rounded-xl bg-white border border-cyan-100 text-slate-900 px-4 py-3 text-sm space-y-2";
+        ? "ml-auto max-w-2xl rounded-xl bg-orange-950 text-orange-50 px-4 py-3 text-sm"
+        : "mr-auto max-w-2xl rounded-xl bg-white border border-orange-100 text-stone-900 px-4 py-3 text-sm space-y-2";
 
     const label = document.createElement("p");
     label.className =
       role === "user"
-        ? "text-[11px] font-bold uppercase tracking-wide text-cyan-200 mb-1"
-        : "text-[11px] font-bold uppercase tracking-wide text-cyan-800 mb-1";
+        ? "text-[11px] font-bold uppercase tracking-wide text-orange-200 mb-1"
+        : "text-[11px] font-bold uppercase tracking-wide text-orange-800 mb-1";
     label.textContent =
       role === "user"
         ? "You"
@@ -310,7 +310,7 @@
 
     if (citations.length) {
       const citation = document.createElement("p");
-      citation.className = "text-xs text-slate-500 border-t border-slate-100 pt-2";
+      citation.className = "text-xs text-stone-500 border-t border-stone-100 pt-2";
       citation.textContent = `Citations: ${citations.join(" | ")}`;
       bubble.appendChild(citation);
     }
@@ -325,7 +325,7 @@
     log.textContent = "";
     const empty = document.createElement("p");
     empty.id = "chat-empty";
-    empty.className = "px-2 py-3 text-center text-xs text-slate-600";
+    empty.className = "px-2 py-3 text-center text-xs text-stone-600";
     empty.textContent = "Your questions and the coach's answers will appear here.";
     log.appendChild(empty);
 
@@ -398,14 +398,14 @@
     quarterWrap.textContent = "";
     (Array.isArray(safePlan.quarters) ? safePlan.quarters : []).forEach((quarter) => {
       const box = document.createElement("div");
-      box.className = "rounded-lg border border-cyan-100 bg-cyan-50/40 px-3.5 py-2.5";
+      box.className = "rounded-lg border border-orange-100 bg-orange-50/40 px-3.5 py-2.5";
 
       const head = document.createElement("p");
-      head.className = "text-xs font-bold text-slate-900";
+      head.className = "text-xs font-bold text-stone-900";
       head.textContent = `${quarter.quarter}: ${quarter.focus}`;
 
       const body = document.createElement("p");
-      body.className = "text-xs sm:text-sm text-slate-700 mt-0.5";
+      body.className = "text-xs sm:text-sm text-stone-700 mt-0.5";
       body.textContent = quarter.milestone;
 
       box.appendChild(head);

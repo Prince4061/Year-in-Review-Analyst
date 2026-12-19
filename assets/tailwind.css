@@ -12,12 +12,12 @@
   }
 
   :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-    outline: 3px solid #0891b2;
+    outline: 3px solid #c2410c;
     outline-offset: 2px;
   }
 
   header :where(a, button):focus-visible {
-    outline-color: #67e8f9;
+    outline-color: #fdba74;
   }
 
   button[aria-busy="true"] {
@@ -43,7 +43,7 @@
 @layer components {
   .glass-card {
     background: #ffffff;
-    border: 1px solid #cfe7ed;
-    box-shadow: 0 1px 3px rgba(8, 51, 68, 0.08);
+    border: 1px solid #eadfcf;
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.08);
   }
 }

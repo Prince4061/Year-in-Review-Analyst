@@ -1,7 +1,7 @@
-# Product Requirements Document (PRD): Year-in-Review Analyst
+# Product Requirements Document (PRD): YearLens
 
 ## 1. Product Overview & Objective
-**Year-in-Review Analyst** is a GenAI-powered web application that transforms an individual's or team's scattered annual data (journal notes, calendar exports, expense/activity CSVs, project logs, and retrospectives) into an honest, evidence-backed reflection.
+**YearLens** is a GenAI-powered web application that transforms an individual's or team's scattered annual data (journal notes, calendar exports, expense/activity CSVs, project logs, and retrospectives) into an honest, evidence-backed reflection.
 
 Instead of generating generic summaries, the system uses a deterministic orchestrator with specialized GenAI roles to uncover patterns, turning points, and blind spots. Every insight must be tied to specific evidence, evidence gaps must be admitted plainly, users can interrogate or challenge conclusions, and findings convert into a realistic next-year plan plus a strictly privacy-filtered shareable story.
 

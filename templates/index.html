@@ -3,68 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Turn a year of notes, logs, and exports into honest, evidence-backed reflection, an interactive challenge chat, a realistic next-year plan, and a privacy-filtered shareable story." />
-  <meta name="theme-color" content="#083344" />
-  <title>Year-in-Review Analyst — Evidence-Backed GenAI</title>
+  <meta name="description" content="YearLens turns a year of notes, logs, and exports into honest, evidence-backed reflection, an interactive challenge chat, a realistic next-year plan, and a privacy-filtered shareable story." />
+  <meta name="theme-color" content="#1c1917" />
+  <title>YearLens — See Your Year Clearly</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v=asset_version) }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v=asset_version) }}" />
   <script src="{{ url_for('static', filename='js/core.js', v=asset_version) }}" defer></script>
   <script src="{{ url_for('static', filename='js/render.js', v=asset_version) }}" defer></script>
   <script src="{{ url_for('static', filename='app.js', v=asset_version) }}" defer></script>
 </head>
-<body class="bg-[#eef6f7] text-slate-900 min-h-screen antialiased lg:overflow-hidden">
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-slate-900 focus:shadow-lg">
+<body class="bg-[#f7f2e8] text-stone-900 min-h-screen antialiased lg:overflow-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-stone-900 focus:shadow-lg">
     Skip to main content
   </a>
 
-  <div class="flex min-h-screen flex-col bg-[#eef6f7] lg:h-screen lg:overflow-hidden">
-    <header class="shrink-0 border-b border-cyan-900/60 bg-gradient-to-r from-slate-950 via-slate-900 to-cyan-950 text-white">
+  <div class="flex min-h-screen flex-col bg-[#f7f2e8] lg:h-screen lg:overflow-hidden">
+    <header class="shrink-0 border-b border-orange-900/60 bg-gradient-to-r from-stone-950 via-stone-900 to-orange-950 text-white">
       <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-700 text-sm font-bold" aria-hidden="true">YR</span>
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-700 text-sm font-bold" aria-hidden="true">YL</span>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-base font-bold tracking-tight sm:text-lg">Year-in-Review Analyst</h1>
-              <span class="hidden rounded-full border border-cyan-400/30 bg-cyan-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-100 sm:inline-flex">Evidence-backed GenAI</span>
+              <h1 class="font-serif text-xl font-bold tracking-tight sm:text-2xl">YearLens</h1>
+              <span class="hidden rounded-full border border-orange-400/30 bg-orange-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-orange-100 sm:inline-flex">Evidence-backed GenAI</span>
             </div>
-            <p class="mt-0.5 truncate text-xs text-slate-300">Honest reflection, interactive pushback, and privacy-filtered storytelling.</p>
+            <p class="mt-0.5 truncate text-xs text-stone-300">See your year clearly — with evidence, privacy, and a plan for what's next.</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/15 px-3 py-1 text-teal-100">
-            <span class="h-1.5 w-1.5 rounded-full bg-teal-400" aria-hidden="true"></span>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-emerald-100">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
             Private by design
           </span>
-          <span class="hidden rounded-full border border-cyan-800 bg-cyan-950/50 px-3 py-1 text-cyan-100 md:inline-flex">OpenAI · gpt-4o-mini</span>
+          <span class="hidden rounded-full border border-orange-800 bg-orange-950/50 px-3 py-1 text-orange-100 md:inline-flex">OpenAI · gpt-4o-mini</span>
         </div>
       </div>
     </header>
 
     <div class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[390px_minmax(0,1fr)]">
       <!-- Data + privacy panel -->
-      <aside id="step-ingest" aria-labelledby="heading-ingest" aria-busy="false" class="flex max-h-[75vh] min-h-0 flex-col overflow-y-auto border-b border-cyan-100 bg-white lg:max-h-none lg:border-b-0 lg:border-r">
+      <aside id="step-ingest" aria-labelledby="heading-ingest" aria-busy="false" class="flex max-h-[75vh] min-h-0 flex-col overflow-y-auto border-b border-orange-100 bg-white lg:max-h-none lg:border-b-0 lg:border-r">
         <div class="space-y-5 p-4 sm:p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="heading-ingest" tabindex="-1" class="text-base font-bold text-slate-900">Your Year Data</h2>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">
+              <h2 id="heading-ingest" tabindex="-1" class="font-serif text-lg font-bold text-stone-900">Your Year Data</h2>
+              <p class="mt-0.5 text-xs leading-relaxed text-stone-500">
                 Upload <code>.csv</code>, <code>.txt</code>, <code>.md</code>, or <code>.json</code> files (2MB total), paste notes, or use the sample.
               </p>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btn-load-sample" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-800 disabled:opacity-50">
+            <button type="button" id="btn-load-sample" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-orange-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800 disabled:opacity-50">
               Load Sample Data
             </button>
-            <button type="button" id="btn-clear-records" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-50 px-3 py-2 text-sm font-medium text-cyan-900 transition hover:bg-cyan-100">
+            <button type="button" id="btn-clear-records" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-orange-50 px-3 py-2 text-sm font-medium text-orange-900 transition hover:bg-orange-100">
               Clear All
             </button>
           </div>
 
-          <form id="parse-form" class="space-y-3 rounded-xl border border-cyan-100 bg-cyan-50/40 p-3.5">
+          <form id="parse-form" class="space-y-3 rounded-xl border border-orange-100 bg-orange-50/40 p-3.5">
             <div class="space-y-1.5">
-              <label for="file-input" class="block text-xs font-bold text-slate-700">Upload files</label>
+              <label for="file-input" class="block text-xs font-bold text-stone-700">Upload files</label>
               <input
                 id="file-input"
                 name="files"
@@ -72,67 +72,67 @@
                 multiple
                 accept=".csv,.txt,.md,.json"
                 aria-describedby="file-help"
-                class="block w-full rounded-lg border border-slate-300 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-cyan-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-cyan-700 hover:file:bg-cyan-100"
+                class="block w-full rounded-lg border border-stone-300 bg-white p-2 text-xs text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-orange-700 hover:file:bg-orange-100"
               />
-              <p id="file-help" class="text-[11px] leading-relaxed text-slate-500">Strict extension whitelist, up to 20 files, 2MB request cap.</p>
+              <p id="file-help" class="text-[11px] leading-relaxed text-stone-500">Strict extension whitelist, up to 20 files, 2MB request cap.</p>
             </div>
 
             <div class="space-y-1.5">
-              <label for="paste-input" class="block text-xs font-bold text-slate-700">Or paste journal notes / logs</label>
+              <label for="paste-input" class="block text-xs font-bold text-stone-700">Or paste journal notes / logs</label>
               <textarea
                 id="paste-input"
                 name="pasted_text"
                 rows="3"
                 aria-describedby="paste-help"
                 placeholder="2026-01-12: Shipped v1 milestone...&#10;&#10;2026-03-04: Energy dipped after sprints..."
-                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400"
+                class="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400"
               ></textarea>
-              <p id="paste-help" class="text-[11px] leading-relaxed text-slate-500">Blank lines become separate records.</p>
+              <p id="paste-help" class="text-[11px] leading-relaxed text-stone-500">Blank lines become separate records.</p>
             </div>
 
-            <button type="submit" id="btn-parse" class="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-cyan-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-cyan-900 disabled:opacity-50">
+            <button type="submit" id="btn-parse" class="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-orange-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-900 disabled:opacity-50">
               Parse &amp; Add Records
             </button>
           </form>
 
           <div class="flex flex-wrap gap-2 text-[11px] font-semibold" role="group" aria-label="Record counts">
-            <span id="badge-total" class="inline-flex min-h-7 items-center rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">0 total records</span>
-            <span id="badge-public" class="inline-flex min-h-7 items-center rounded-full bg-teal-100 px-2.5 py-1 text-teal-800">0 public</span>
+            <span id="badge-total" class="inline-flex min-h-7 items-center rounded-full bg-stone-100 px-2.5 py-1 text-stone-800">0 total records</span>
+            <span id="badge-public" class="inline-flex min-h-7 items-center rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">0 public</span>
             <span id="badge-private" class="inline-flex min-h-7 items-center rounded-full bg-rose-100 px-2.5 py-1 text-rose-800">0 private</span>
           </div>
 
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">Records &amp; privacy</h3>
-              <span class="text-[11px] text-slate-500">Private → hidden from story</span>
+              <h3 class="text-xs font-bold uppercase tracking-wide text-stone-600">Records &amp; privacy</h3>
+              <span class="text-[11px] text-stone-500">Private → hidden from story</span>
             </div>
-            <div id="records-container" role="list" aria-label="Parsed records and privacy controls" tabindex="0" class="max-h-72 divide-y divide-cyan-50 overflow-y-auto rounded-xl border border-cyan-100 bg-white">
-              <p id="records-empty" role="listitem" class="p-6 text-center text-xs text-slate-500">
+            <div id="records-container" role="list" aria-label="Parsed records and privacy controls" tabindex="0" class="max-h-72 divide-y divide-orange-50 overflow-y-auto rounded-xl border border-orange-100 bg-white">
+              <p id="records-empty" role="listitem" class="p-6 text-center text-xs text-stone-500">
                 No records yet. Click <strong>Load Sample Data</strong> for an instant demo.
               </p>
             </div>
           </div>
 
-          <p class="rounded-lg border border-cyan-100 bg-cyan-50/70 px-3 py-2 text-[11px] leading-relaxed text-cyan-900">
+          <p class="rounded-lg border border-orange-100 bg-orange-50/70 px-3 py-2 text-[11px] leading-relaxed text-orange-900">
             Private records and insights citing them are removed on the backend before the shareable story is generated.
           </p>
         </div>
       </aside>
 
       <!-- Chat-first workspace -->
-      <main id="main-content" tabindex="-1" class="flex min-h-0 min-w-0 flex-col bg-[#eef6f7]">
+      <main id="main-content" tabindex="-1" class="flex min-h-0 min-w-0 flex-col bg-[#f7f2e8]">
         <noscript>
           <div class="m-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
             JavaScript is required to upload, analyze, and export your year-in-review. Please enable it and reload the page.
           </div>
         </noscript>
 
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-cyan-100 bg-white/95 px-4 py-3 sm:px-6">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-orange-100 bg-white/95 px-4 py-3 sm:px-6">
           <div>
-            <p class="text-sm font-bold text-slate-900">Year-in-Review Assistant</p>
-            <p class="text-xs text-slate-500">Understand your year, challenge the story, and plan what comes next.</p>
+            <p class="text-sm font-bold text-stone-900">YearLens Assistant</p>
+            <p class="text-xs text-stone-500">Understand your year, challenge the story, and plan what comes next.</p>
           </div>
-          <span id="analysis-agent-badge" class="hidden rounded-md border border-cyan-200 bg-cyan-50 px-2.5 py-1 font-mono text-[11px] text-cyan-900"></span>
+          <span id="analysis-agent-badge" class="hidden rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1 font-mono text-[11px] text-orange-900"></span>
         </div>
 
         <!-- Accessible live status banner -->
@@ -152,36 +152,36 @@
         <div id="conversation-feed" role="region" aria-label="Assistant conversation" tabindex="0" class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
           <!-- Assistant introduction -->
           <article class="flex items-start gap-3">
-            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-700 text-[11px] font-bold text-white" aria-hidden="true">YR</span>
-            <div class="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border border-cyan-100 bg-white p-4 shadow-sm sm:p-5">
-              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-700">Year-in-Review Analyst</p>
-              <p class="text-sm leading-relaxed text-slate-800 sm:text-[15px]">
+            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-700 text-[11px] font-bold text-white" aria-hidden="true">YL</span>
+            <div class="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-700">YearLens</p>
+              <p class="text-sm leading-relaxed text-stone-800 sm:text-[15px]">
                 Hi! Start by loading your year data. I can find evidence-backed patterns, let you challenge my conclusions, and turn the result into a next-year plan and a privacy-safe story.
               </p>
               <div class="flex flex-wrap gap-2" aria-label="Suggested questions">
-                <button type="button" data-quick-prompt="Which months drained me most, and why?" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-cyan-200 hover:bg-cyan-50 hover:text-cyan-800">Which months drained me most?</button>
-                <button type="button" data-quick-prompt="Where am I fooling myself based on the logs?" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-cyan-200 hover:bg-cyan-50 hover:text-cyan-800">Where am I fooling myself?</button>
-                <button type="button" data-quick-prompt="What should I stop doing next year?" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-cyan-200 hover:bg-cyan-50 hover:text-cyan-800">What should I stop doing?</button>
+                <button type="button" data-quick-prompt="Which months drained me most, and why?" class="inline-flex min-h-9 items-center rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-800">Which months drained me most?</button>
+                <button type="button" data-quick-prompt="Where am I fooling myself based on the logs?" class="inline-flex min-h-9 items-center rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-800">Where am I fooling myself?</button>
+                <button type="button" data-quick-prompt="What should I stop doing next year?" class="inline-flex min-h-9 items-center rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-800">What should I stop doing?</button>
               </div>
             </div>
           </article>
 
           <!-- Analysis message -->
           <section id="step-analysis" aria-labelledby="heading-analysis" aria-busy="false" class="hidden flex items-start gap-3">
-            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-700 text-[11px] font-bold text-white" aria-hidden="true">YR</span>
-            <div class="min-w-0 flex-1 space-y-5 rounded-2xl rounded-tl-sm border border-cyan-100 bg-white p-4 shadow-sm sm:p-5">
+            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-700 text-[11px] font-bold text-white" aria-hidden="true">YL</span>
+            <div class="min-w-0 flex-1 space-y-5 rounded-2xl rounded-tl-sm border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-700">Evidence analyst</p>
-                  <h2 id="heading-analysis" tabindex="-1" class="mt-0.5 text-lg font-bold text-slate-900">Evidence-Backed Insights</h2>
-                  <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Every finding cites exact record IDs and plainly flags thin evidence.</p>
+                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-700">Evidence analyst</p>
+                  <h2 id="heading-analysis" tabindex="-1" class="mt-0.5 font-serif text-xl font-bold text-stone-900">Evidence-Backed Insights</h2>
+                  <p class="mt-0.5 text-xs leading-relaxed text-stone-500">Every finding cites exact record IDs and plainly flags thin evidence.</p>
                 </div>
               </div>
 
               <div id="analysis-content" class="space-y-5">
-                <article class="rounded-xl border border-cyan-200 bg-cyan-50 p-4" aria-labelledby="summary-heading">
-                  <h3 id="summary-heading" class="mb-1.5 text-xs font-bold uppercase tracking-wider text-cyan-800">Honest Executive Summary</h3>
-                  <p id="analysis-summary" class="text-sm leading-relaxed text-slate-900"></p>
+                <article class="rounded-xl border border-orange-200 bg-orange-50 p-4" aria-labelledby="summary-heading">
+                  <h3 id="summary-heading" class="mb-1.5 text-xs font-bold uppercase tracking-wider text-orange-800">Honest Executive Summary</h3>
+                  <p id="analysis-summary" class="text-sm leading-relaxed text-stone-900"></p>
                 </article>
 
                 <article id="thin-evidence-box" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-4" aria-labelledby="thin-evidence-heading">
@@ -196,58 +196,58 @@
 
           <!-- Chat conversation -->
           <div id="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with the challenge coach" tabindex="0" class="space-y-3">
-            <p id="chat-empty" class="px-2 py-3 text-center text-xs text-slate-600">
+            <p id="chat-empty" class="px-2 py-3 text-center text-xs text-stone-600">
               Your questions and the coach's answers will appear here.
             </p>
           </div>
 
           <!-- Export message -->
           <section id="step-export" aria-labelledby="heading-export" aria-busy="false" class="hidden flex items-start gap-3">
-            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-[11px] font-bold text-white" aria-hidden="true">YR</span>
-            <div class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border border-cyan-100 bg-white p-4 shadow-sm sm:p-5">
+            <span class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-[11px] font-bold text-white" aria-hidden="true">YL</span>
+            <div class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
               <div>
-                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-700">Plan &amp; story writer</p>
-                <h2 id="heading-export" tabindex="-1" class="mt-0.5 text-lg font-bold text-slate-900">Next-Year Plan &amp; Shareable Story</h2>
-                <p class="mt-0.5 text-xs leading-relaxed text-slate-500">The backend removes private records and private-citing insights before the story is generated.</p>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Plan &amp; story writer</p>
+                <h2 id="heading-export" tabindex="-1" class="mt-0.5 font-serif text-xl font-bold text-stone-900">Next-Year Plan &amp; Shareable Story</h2>
+                <p class="mt-0.5 text-xs leading-relaxed text-stone-500">The backend removes private records and private-citing insights before the story is generated.</p>
               </div>
 
-              <div id="privacy-confirmation" class="hidden rounded-xl border border-teal-300 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-900" role="status" aria-live="polite" aria-atomic="true"></div>
+              <div id="privacy-confirmation" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900" role="status" aria-live="polite" aria-atomic="true"></div>
 
               <div id="export-content" class="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <!-- Next-Year Plan -->
-                <article class="space-y-4 rounded-xl border border-cyan-100 bg-white p-4" aria-labelledby="plan-theme">
+                <article class="space-y-4 rounded-xl border border-orange-100 bg-white p-4" aria-labelledby="plan-theme">
                   <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">Next-Year Action Plan</span>
-                    <h3 id="plan-theme" class="mt-1 text-base font-bold text-slate-900"></h3>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700">Next-Year Action Plan</span>
+                    <h3 id="plan-theme" class="mt-1 font-serif text-lg font-bold text-stone-900"></h3>
                   </div>
                   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div class="rounded-lg border border-rose-200 bg-rose-50 p-3">
                       <h4 class="mb-2 text-xs font-bold uppercase text-rose-800">Stop Doing</h4>
                       <ul id="plan-stop" class="list-disc space-y-1 pl-4 text-xs text-rose-950"></ul>
                     </div>
-                    <div class="rounded-lg border border-teal-200 bg-teal-50 p-3">
-                      <h4 class="mb-2 text-xs font-bold uppercase text-teal-800">Keep Doing</h4>
-                      <ul id="plan-keep" class="list-disc space-y-1 pl-4 text-xs text-teal-950"></ul>
+                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                      <h4 class="mb-2 text-xs font-bold uppercase text-emerald-800">Keep Doing</h4>
+                      <ul id="plan-keep" class="list-disc space-y-1 pl-4 text-xs text-emerald-950"></ul>
                     </div>
                   </div>
                   <div>
-                    <h4 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-700">Q1–Q4 Milestones</h4>
+                    <h4 class="mb-2 text-xs font-bold uppercase tracking-wider text-stone-700">Q1–Q4 Milestones</h4>
                     <div id="plan-quarters" class="space-y-2"></div>
                   </div>
                 </article>
 
                 <!-- Shareable Story -->
-                <article class="flex flex-col gap-3 rounded-xl border border-cyan-100 bg-white p-4" aria-labelledby="story-title">
+                <article class="flex flex-col gap-3 rounded-xl border border-orange-100 bg-white p-4" aria-labelledby="story-title">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Privacy-Filtered Shareable Story</span>
-                      <h3 id="story-title" class="mt-0.5 text-base font-bold text-slate-900"></h3>
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Privacy-Filtered Shareable Story</span>
+                      <h3 id="story-title" class="mt-0.5 font-serif text-lg font-bold text-stone-900"></h3>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                      <button type="button" id="btn-copy-story" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-900 hover:bg-cyan-100">
+                      <button type="button" id="btn-copy-story" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-900 hover:bg-orange-100">
                         Copy Markdown
                       </button>
-                      <button type="button" id="btn-download-story" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-cyan-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-900">
+                      <button type="button" id="btn-download-story" class="inline-flex min-h-9 items-center justify-center rounded-lg bg-orange-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-900">
                         Download .md
                       </button>
                     </div>
@@ -258,9 +258,9 @@
                     readonly
                     rows="14"
                     aria-describedby="story-help"
-                    class="w-full flex-1 rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-900"
+                    class="w-full flex-1 rounded-lg border border-stone-300 bg-stone-50 p-3 font-mono text-xs leading-relaxed text-stone-900"
                   ></textarea>
-                  <p id="story-help" class="text-[11px] leading-relaxed text-slate-500">Generated from public records and public insights only. Copy or download it to share.</p>
+                  <p id="story-help" class="text-[11px] leading-relaxed text-stone-500">Generated from public records and public insights only. Copy or download it to share.</p>
                 </article>
               </div>
             </div>
@@ -268,7 +268,7 @@
         </div>
 
         <!-- Composer -->
-        <section id="step-chat" aria-label="Assistant controls" aria-busy="false" class="shrink-0 space-y-3 border-t border-cyan-100 bg-white/95 px-4 py-4 sm:px-6">
+        <section id="step-chat" aria-label="Assistant controls" aria-busy="false" class="shrink-0 space-y-3 border-t border-orange-100 bg-white/95 px-4 py-4 sm:px-6">
           <div id="challenge-target-banner" class="hidden flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="region" aria-labelledby="challenge-target-label">
             <div>
               <p id="challenge-target-label" class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Challenging insight</p>
@@ -280,13 +280,13 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-analyze" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-cyan-800 disabled:opacity-50">
+            <button type="button" id="btn-analyze" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-orange-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-orange-800 disabled:opacity-50">
               Run Analysis
             </button>
-            <button type="button" id="btn-export" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50">
+            <button type="button" id="btn-export" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50">
               Generate Plan &amp; Story
             </button>
-            <span class="hidden text-[11px] text-slate-500 sm:inline">Analyze → challenge → export</span>
+            <span class="hidden text-[11px] text-stone-500 sm:inline">Analyze → challenge → export</span>
           </div>
 
           <form id="chat-form" class="flex flex-col gap-2 sm:flex-row">
@@ -297,9 +297,9 @@
               maxlength="2000"
               aria-describedby="chat-help"
               placeholder="Ask about your year, or challenge an insight..."
-              class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400"
+              class="flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400"
             />
-            <button type="submit" id="btn-chat-send" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-cyan-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-cyan-900 disabled:opacity-50">
+            <button type="submit" id="btn-chat-send" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-900 disabled:opacity-50">
               Send
             </button>
           </form>

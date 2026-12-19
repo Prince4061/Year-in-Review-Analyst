@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for Year-in-Review Analyst."""
+"""Shared pytest fixtures for YearLens."""
 
 from __future__ import annotations
 

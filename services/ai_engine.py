@@ -1,4 +1,4 @@
-"""GenAI specialist pipeline for Year-in-Review Analyst.
+"""GenAI specialist pipeline for YearLens.
 
 The orchestrator in this module is deterministic Python routing. Each specialist
 role still uses a real GenAI model call, but an extra LLM planning round-trip is
@@ -426,7 +426,7 @@ def run_evidence_analysis(
     if not records_text.strip():
         raise ValueError("No readable record content was provided for analysis.")
 
-    prompt = f"""You are the `evidence-analyst` specialist for Year-in-Review Analyst.
+    prompt = f"""You are the `evidence-analyst` specialist for YearLens.
 
 {_UNTRUSTED_DATA_GUARD}
 
@@ -482,7 +482,7 @@ def run_challenge_chat(
         else "null"
     )
 
-    prompt = f"""You are the `challenge-coach` specialist for Year-in-Review Analyst.
+    prompt = f"""You are the `challenge-coach` specialist for YearLens.
 
 {_UNTRUSTED_DATA_GUARD}
 
@@ -535,7 +535,7 @@ RECORDS_END
 
 
 def _plan_prompt(insights_text: str, summary: str) -> str:
-    return f"""You are the `plan-story-writer` specialist, Plan mode, for Year-in-Review Analyst.
+    return f"""You are the `plan-story-writer` specialist, Plan mode, for YearLens.
 
 {_UNTRUSTED_DATA_GUARD}
 
@@ -556,7 +556,7 @@ INSIGHTS:
 
 
 def _story_prompt(public_records_text: str, public_insights_text: str) -> str:
-    return f"""You are the `plan-story-writer` specialist, Shareable Story mode, for Year-in-Review Analyst.
+    return f"""You are the `plan-story-writer` specialist, Shareable Story mode, for YearLens.
 
 {_UNTRUSTED_DATA_GUARD}
 

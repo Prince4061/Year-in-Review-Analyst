@@ -22,11 +22,11 @@
     recordPrivateButton:
       "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white",
     recordPublicButton:
-      "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200",
+      "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200",
     insightPrivateButton:
       "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold",
     insightPublicButton:
-      "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 text-xs font-semibold",
+      "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-900 text-xs font-semibold",
   };
   const prefersReducedMotion = Boolean(
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -62,9 +62,9 @@
     if (type === "error") {
       banner.className = `${base} bg-rose-50 border-rose-300 text-rose-900`;
     } else if (type === "success") {
-      banner.className = `${base} bg-teal-50 border-teal-300 text-teal-900`;
+      banner.className = `${base} bg-emerald-50 border-emerald-300 text-emerald-900`;
     } else {
-      banner.className = `${base} bg-cyan-50 border-cyan-300 text-cyan-900`;
+      banner.className = `${base} bg-orange-50 border-orange-300 text-orange-900`;
     }
 
     messageNode.setAttribute("role", type === "error" ? "alert" : "status");

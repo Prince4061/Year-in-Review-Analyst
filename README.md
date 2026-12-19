@@ -1,4 +1,6 @@
-# Year-in-Review Analyst
+# YearLens
+
+**See your year clearly.**
 
 A GenAI-powered Flask app that turns a year of scattered notes, logs, CSVs, JSON exports, and retrospectives into honest, evidence-backed reflection.
 

@@ -74,7 +74,7 @@ def test_index_renders_semantic_accessible_html(client):
     assert '<main id="main-content" tabindex="-1"' in html
     assert 'aria-live="polite"' in html
     assert "Skip to main content" in html
-    assert "Year-in-Review Analyst" in html
+    assert "YearLens" in html
     assert 'href="/static/styles.css?v=' in html
     for script in FRONTEND_SCRIPTS:
         assert f'src="{script}?v=' in html

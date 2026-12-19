@@ -1,4 +1,4 @@
-"""Flask backend for Year-in-Review Analyst."""
+"""Flask backend for YearLens."""
 
 from __future__ import annotations
 

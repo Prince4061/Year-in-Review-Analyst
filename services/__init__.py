@@ -1,1 +1,1 @@
-"""Services package for Year-in-Review Analyst."""
+"""Services package for YearLens."""
