@@ -15,6 +15,16 @@
   };
 
   const el = (id) => document.getElementById(id);
+  const CLASSES = {
+    recordPrivateButton:
+      "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white",
+    recordPublicButton:
+      "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300",
+    insightPrivateButton:
+      "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold",
+    insightPublicButton:
+      "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold",
+  };
   const prefersReducedMotion = Boolean(
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
@@ -156,8 +166,16 @@
     return empty;
   }
 
+  function makePrivateTag() {
+    const privateTag = document.createElement("span");
+    privateTag.className = "px-2 py-0.5 rounded-full bg-rose-200 text-rose-900 font-semibold";
+    privateTag.dataset.privateTag = "true";
+    privateTag.textContent = "Private";
+    return privateTag;
+  }
+
   // XSS-safe record rendering: createElement + textContent, never raw HTML insertion.
-  function renderRecords({ focusRecordId = null } = {}) {
+  function renderRecords() {
     const container = el("records-container");
     container.textContent = "";
     updateCounts();
@@ -181,6 +199,7 @@
 
       const meta = document.createElement("div");
       meta.className = "flex flex-wrap items-center gap-2 text-xs";
+      meta.dataset.recordMeta = "true";
 
       const idBadge = document.createElement("span");
       idBadge.className = "font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800";
@@ -192,14 +211,7 @@
 
       meta.appendChild(idBadge);
       meta.appendChild(srcBadge);
-
-      if (rec.private) {
-        const privateTag = document.createElement("span");
-        privateTag.className =
-          "px-2 py-0.5 rounded-full bg-rose-200 text-rose-900 font-semibold";
-        privateTag.textContent = "Private";
-        meta.appendChild(privateTag);
-      }
+      if (rec.private) meta.appendChild(makePrivateTag());
 
       const content = document.createElement("p");
       content.className = "text-sm text-slate-800 break-words leading-snug";
@@ -211,21 +223,35 @@
       const toggleBtn = document.createElement("button");
       toggleBtn.type = "button";
       toggleBtn.className = rec.private
-        ? "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
-        : "shrink-0 inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300";
+        ? CLASSES.recordPrivateButton
+        : CLASSES.recordPublicButton;
       toggleBtn.setAttribute("aria-pressed", String(Boolean(rec.private)));
       toggleBtn.setAttribute("aria-label", `Private: ${rec.id}`);
-      toggleBtn.dataset.recordId = rec.id;
       toggleBtn.textContent = rec.private ? "Private ✓" : "Mark as Private";
       toggleBtn.addEventListener("click", () => {
-        const recordId = state.records[index].id;
-        state.records[index].private = !state.records[index].private;
-        const isPrivate = state.records[index].private;
-        renderRecords({ focusRecordId: recordId });
+        // Update only this row: no full-list DOM rebuild and focus stays put.
+        const record = state.records[index];
+        record.private = !record.private;
+        const isPrivate = record.private;
+
+        row.classList.toggle("bg-rose-50/70", isPrivate);
+        row.classList.toggle("bg-white", !isPrivate);
+        const existingTag = meta.querySelector("[data-private-tag]");
+        if (isPrivate && !existingTag) {
+          meta.appendChild(makePrivateTag());
+        } else if (!isPrivate && existingTag) {
+          existingTag.remove();
+        }
+        toggleBtn.className = isPrivate
+          ? CLASSES.recordPrivateButton
+          : CLASSES.recordPublicButton;
+        toggleBtn.setAttribute("aria-pressed", String(isPrivate));
+        toggleBtn.textContent = isPrivate ? "Private ✓" : "Mark as Private";
+        updateCounts();
         announce(
           isPrivate
-            ? `${recordId} is now private and excluded from the shareable story.`
-            : `${recordId} is now public and eligible for the shareable story.`
+            ? `${record.id} is now private and excluded from the shareable story.`
+            : `${record.id} is now public and eligible for the shareable story.`
         );
       });
 
@@ -235,14 +261,6 @@
     });
 
     container.appendChild(fragment);
-
-    if (focusRecordId) {
-      const buttons = container.querySelectorAll("button[aria-label^='Private:']");
-      const target = Array.from(buttons).find(
-        (button) => button.dataset.recordId === focusRecordId
-      );
-      if (target) target.focus({ preventScroll: true });
-    }
   }
 
   function confidenceClasses(level) {
@@ -251,7 +269,7 @@
     return "bg-amber-100 text-amber-900 border-amber-300";
   }
 
-  function renderAnalysis({ focusInsightIndex = null, focusAction = null } = {}) {
+  function renderAnalysis() {
     const empty = el("analysis-empty");
     const content = el("analysis-content");
     if (!state.summary && !state.insights.length) {
@@ -377,13 +395,24 @@
       privacyBtn.setAttribute("aria-pressed", String(Boolean(ins.private)));
       privacyBtn.setAttribute("aria-label", `Private: ${insightId}`);
       privacyBtn.className = ins.private
-        ? "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
-        : "inline-flex min-h-10 items-center justify-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold";
+        ? CLASSES.insightPrivateButton
+        : CLASSES.insightPublicButton;
       privacyBtn.textContent = ins.private ? "Private Insight ✓" : "Mark Private";
       privacyBtn.addEventListener("click", () => {
-        state.insights[idx].private = !state.insights[idx].private;
-        const isPrivate = state.insights[idx].private;
-        renderAnalysis({ focusInsightIndex: idx, focusAction: "privacy" });
+        // Toggle this card in place instead of rebuilding every insight.
+        const insight = state.insights[idx];
+        insight.private = !insight.private;
+        const isPrivate = insight.private;
+
+        card.classList.toggle("bg-rose-50/60", isPrivate);
+        card.classList.toggle("border-rose-300", isPrivate);
+        card.classList.toggle("bg-white", !isPrivate);
+        card.classList.toggle("border-slate-200", !isPrivate);
+        privacyBtn.className = isPrivate
+          ? CLASSES.insightPrivateButton
+          : CLASSES.insightPublicButton;
+        privacyBtn.setAttribute("aria-pressed", String(isPrivate));
+        privacyBtn.textContent = isPrivate ? "Private Insight ✓" : "Mark Private";
         announce(
           isPrivate
             ? `Insight ${insightId} is now private and excluded from the shareable story.`
@@ -402,12 +431,6 @@
       card.appendChild(actions);
       grid.appendChild(card);
     });
-
-    if (Number.isInteger(focusInsightIndex) && focusAction) {
-      const card = grid.querySelector(`article[data-insight-index="${focusInsightIndex}"]`);
-      const action = card ? card.querySelector(`button[data-action="${focusAction}"]`) : null;
-      if (action) action.focus({ preventScroll: true });
-    }
   }
 
   function appendChatBubble(role, text, citations = [], confidence = "") {

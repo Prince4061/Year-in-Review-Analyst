@@ -39,9 +39,12 @@ The shareable story has a hard backend privacy boundary: private records are rem
 │   ├── styles.css               # Locally compiled Tailwind CSS (no CDN)
 │   └── favicon.svg
 ├── assets/tailwind.css          # Source for the compiled stylesheet
-├── tests/                       # 90 pytest tests (parser, engine, API, security, markup)
+├── tests/                       # 93 pytest tests (parser, engine, API, security, markup)
 ├── sample_data/
 ├── requirements.txt
+├── requirements-dev.txt         # runtime requirements + Ruff
+├── pyproject.toml               # Ruff and pytest settings
+├── .github/workflows/ci.yml     # lint + tests on pushes and pull requests
 ├── render.yaml
 └── Procfile
 ```
@@ -59,7 +62,7 @@ The shareable story has a hard backend privacy boundary: private records are rem
    ```bash
    copy .env.example .env    # macOS/Linux: cp .env.example .env
    ```
-   Set `OPENAI_API_KEY` in `.env`. Keep `FLASK_DEBUG=false` unless you are actively debugging locally.
+   Set `OPENAI_API_KEY` in `.env`. Keep `FLASK_DEBUG=false` unless you are actively debugging locally. `AI_RESPONSE_CACHE_TTL_SECONDS` defaults to `300` seconds; set it to `0` to disable response caching.
 3. **Run the app**
    ```bash
    python app.py
@@ -73,7 +76,9 @@ python -m pytest -q
 python -m ruff check app.py services tests
 ```
 
-The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, parallel export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
+For local development tooling use `pip install -r requirements-dev.txt`. The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, response-cache reuse/TTL, parallel export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
+
+The same checks run in GitHub Actions via `.github/workflows/ci.yml`.
 
 A live browser smoke test was also run against the local server for the full flow: sample load, analysis, chat, plan/story export, private-data exclusion, copy/download, keyboard focus retention, and axe accessibility checks.
 
@@ -89,6 +94,7 @@ A live browser smoke test was also run against the local server for the full flo
 - API responses containing personal data use `Cache-Control: no-store`.
 - Frontend rendering uses `createElement` + `textContent`; there is no raw HTML insertion from model output.
 - The app has no database and does not persist user records. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
+- A short-lived process-local response cache (default 5 minutes, max 64 entries) reuses validated GenAI results for identical specialist inputs. Keys are SHA-256 hashes; raw prompts are not stored as keys. Set `AI_RESPONSE_CACHE_TTL_SECONDS=0` to disable it, and use `clear_model_cache()` when clearing caches explicitly. Cache misses always make a live API call.
 
 ## Accessibility
 
@@ -103,7 +109,9 @@ A live browser smoke test was also run against the local server for the full flo
 
 - One structured model call per specialist; plan and story calls overlap with `ThreadPoolExecutor`.
 - Reusable `ChatOpenAI` clients per model/temperature.
+- Bounded TTL response cache for repeated identical GenAI requests; cache hits return a defensive copy.
 - Compact JSON in prompts, targeted prompt sections, and hard budgets on records, insights, history, and questions.
+- Privacy toggles update only the affected record row or insight card in the DOM instead of rebuilding the whole list.
 - Private-only exports skip the story call instead of asking the model to write from nothing.
 - Local compiled CSS and static assets replace the runtime Tailwind CDN.
 - Gunicorn uses a threaded worker so slow GenAI requests do not block every other browser request.

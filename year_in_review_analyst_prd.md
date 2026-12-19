@@ -16,8 +16,8 @@ The project is built for the PromptWars **Year-in-Review Analyst** warm-up chall
 | **High Impact** | **Problem Statement Alignment** | Multi-format ingestion, evidence-backed insights, thin-evidence admission, interactive Q&A/pushback, next-year plan, and backend-enforced privacy filtering for shareable stories. |
 | **High Impact** | **Code Quality** | Clear separation between Flask routing, ingestion/privacy (`parser.py`), and GenAI orchestration (`ai_engine.py`). Typed service boundaries, Pydantic schemas, centralized error handling, and Ruff-clean Python. |
 | **Medium Impact** | **Security** | API-key isolation, strict input and upload limits, file-extension whitelist, prompt-injection boundary, safe error messages, strict CSP and security headers, `no-store` API responses, and debug defaulting to off. |
-| **Medium Impact** | **Efficiency** | Deterministic routing with one structured GenAI call per specialist (instead of an extra LLM tool-selection round-trip), parallel plan/story calls, reusable model clients, compact bounded prompts, local static assets, and a threaded Gunicorn worker. |
-| **Low Impact** | **Testing** | 90 automated tests covering parser edge cases, privacy, prompt budgets, specialist call counts, parallel export, API validation, upload limits, security headers, and accessible markup. |
+| **Medium Impact** | **Efficiency** | Deterministic routing with one structured GenAI call per specialist, parallel plan/story calls, reusable model clients, a bounded TTL response cache, compact bounded prompts, in-place frontend privacy updates, local static assets, and a threaded Gunicorn worker. |
+| **Low Impact** | **Testing** | 93 automated tests covering parser edge cases, privacy, prompt budgets, specialist call counts, response-cache reuse/TTL, parallel export, API validation, upload limits, security headers, accessible markup, and GitHub Actions CI. |
 | **Low Impact** | **Accessibility** | Semantic landmarks, skip link, labelled controls, logical headings, live status regions, busy states, preserved keyboard focus, reduced-motion support, and visible focus outlines. |
 
 ---
@@ -114,6 +114,9 @@ year-in-review-analyst/
 │   ├── test_app.py
 │   ├── test_ai_engine.py
 │   └── test_parser.py
+├── .github/workflows/ci.yml
+├── requirements-dev.txt
+├── pyproject.toml
 ├── README.md
 └── year_in_review_analyst_prd.md
 ```
@@ -136,16 +139,17 @@ year-in-review-analyst/
 | `OPENAI_API_KEY` | — | Required. Never committed. |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Any structured-output-capable OpenAI chat model. |
 | `FLASK_DEBUG` | `false` | Keep off outside local debugging. |
+| `AI_RESPONSE_CACHE_TTL_SECONDS` | `300` | Bounded in-memory cache TTL for identical GenAI requests; `0` disables it. |
 | `PORT` | `5000` | Local Flask port. |
 
 ---
 
 ## 7. Non-Functional Requirements
-* **Security**: Strict CSP with no inline script/style, `nosniff`, frame denial, no-referrer, permissions policy, API `no-store`, 2MB request cap, sanitized labels, prompt-injection boundary, safe error messages, and no debug mode by default.
-* **Efficiency**: One model call per specialist, parallel plan/story, reusable clients, compact bounded prompts, local assets, and dependency removal.
-* **Testing**: 90 tests run offline; live smoke and browser flows verified manually without committing provider secrets.
+* **Security**: Strict CSP with no inline script/style, `nosniff`, frame denial, no-referrer, permissions policy, API `no-store`, 2MB request cap, sanitized labels, prompt-injection boundary, safe error messages, and no debug mode by default. The optional response cache is process-local, bounded to 64 entries, hashed by input, and expires after 5 minutes by default.
+* **Efficiency**: One model call per specialist, parallel plan/story, reusable clients, bounded TTL response cache, compact bounded prompts, in-place privacy toggles, local assets, and dependency removal.
+* **Testing**: 93 tests run offline; live smoke and browser flows verified manually without committing provider secrets. CI runs lint and tests.
 * **Accessibility**: Keyboard-operable controls, focus restoration, semantic labels, live announcements, reduced motion, and WCAG-friendly contrast.
-* **Maintainability**: Service boundaries, typed schemas, centralized validation, and documented frontend build command.
+* **Maintainability**: Service boundaries, typed schemas, centralized validation, Ruff lint/format configuration, and documented frontend build command.
 
 ---
 

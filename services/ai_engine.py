@@ -8,10 +8,14 @@ cutting one model call (and its latency/cost) from every user request.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import re
+import threading
+import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any, Literal, TypeVar
@@ -43,6 +47,9 @@ MAX_PLAN_INSIGHT_CHARS = 12_000
 MAX_STORY_RECORD_CHARS = 20_000
 MAX_STORY_INSIGHT_CHARS = 8_000
 _LLM_TIMEOUT_SECONDS = 60
+_RESPONSE_CACHE_TTL_ENV = "AI_RESPONSE_CACHE_TTL_SECONDS"
+_DEFAULT_RESPONSE_CACHE_TTL_SECONDS = 300.0
+_MAX_RESPONSE_CACHE_ENTRIES = 64
 
 
 class AIConfigurationError(RuntimeError):
@@ -216,9 +223,67 @@ def _build_llm(model_name: str, temperature: float) -> ChatOpenAI:
     )
 
 
+_response_cache: OrderedDict[str, tuple[float, BaseModel]] = OrderedDict()
+_response_cache_lock = threading.Lock()
+
+
+def _response_cache_ttl() -> float:
+    """Return the response cache lifetime in seconds (0 disables caching)."""
+    raw = os.getenv(_RESPONSE_CACHE_TTL_ENV)
+    if raw is None:
+        return _DEFAULT_RESPONSE_CACHE_TTL_SECONDS
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return _DEFAULT_RESPONSE_CACHE_TTL_SECONDS
+
+
 def clear_model_cache() -> None:
-    """Clear cached clients (useful when configuration changes at runtime)."""
-    _build_llm.cache_clear()
+    """Clear cached clients and generated responses."""
+    cache_clear = getattr(_build_llm, "cache_clear", None)
+    if callable(cache_clear):
+        cache_clear()
+    with _response_cache_lock:
+        _response_cache.clear()
+
+
+def _structured_cache_key(
+    response_model: type[BaseModel],
+    prompt: str,
+    temperature: float,
+    model_name: str,
+) -> str:
+    """Hash every input that can change a structured model result."""
+    material = "\n".join(
+        [
+            f"{response_model.__module__}.{response_model.__qualname__}",
+            model_name,
+            str(temperature),
+            prompt,
+        ]
+    )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _cache_get(key: str, now: float) -> BaseModel | None:
+    with _response_cache_lock:
+        entry = _response_cache.get(key)
+        if entry is None:
+            return None
+        expires_at, result = entry
+        if expires_at <= now:
+            _response_cache.pop(key, None)
+            return None
+        _response_cache.move_to_end(key)
+        return result
+
+
+def _cache_set(key: str, result: BaseModel, ttl: float, now: float) -> None:
+    with _response_cache_lock:
+        _response_cache[key] = (now + ttl, result)
+        _response_cache.move_to_end(key)
+        while len(_response_cache) > _MAX_RESPONSE_CACHE_ENTRIES:
+            _response_cache.popitem(last=False)
 
 
 def _clip(text: str, limit: int) -> str:
@@ -231,9 +296,7 @@ def _clip(text: str, limit: int) -> str:
 def _compact_insight(item: dict[str, Any]) -> dict[str, Any]:
     """Keep only fields needed by a specialist, reducing prompt tokens."""
     return {
-        key: item[key]
-        for key in _INSIGHT_FIELDS
-        if key in item and item[key] not in (None, "", [])
+        key: item[key] for key in _INSIGHT_FIELDS if key in item and item[key] not in (None, "", [])
     }
 
 
@@ -298,19 +361,37 @@ def _invoke_structured(
     temperature: float,
     llm: Any | None = None,
 ) -> SchemaT:
-    """Make exactly one structured-output GenAI call and validate the result."""
-    client = llm or _build_llm(_get_model_name(), temperature)
+    """Make at most one structured-output GenAI call and validate the result.
+
+    Identical specialist inputs reuse a real response for a short, bounded TTL.
+    Injected fake clients are never cached, which keeps tests deterministic.
+    """
+    model_name = _get_model_name()
+    client = llm or _build_llm(model_name, temperature)
+    ttl = _response_cache_ttl() if llm is None else 0.0
+    cache_key = (
+        _structured_cache_key(response_model, prompt, temperature, model_name) if ttl > 0 else None
+    )
+    if cache_key is not None:
+        cached = _cache_get(cache_key, time.monotonic())
+        if cached is not None:
+            return cached.model_copy(deep=True)  # type: ignore[return-value]
+
     try:
         structured = client.with_structured_output(response_model)
         result = structured.invoke(prompt)
-        if isinstance(result, response_model):
-            return result
-        return response_model.model_validate(result)
+        validated = (
+            result if isinstance(result, response_model) else response_model.model_validate(result)
+        )
     except Exception as exc:  # provider, timeout, validation, or parsing failure
         logger.exception("Structured model call failed for %s", response_model.__name__)
         raise AIServiceError(
             "The AI service could not complete this request. Please try again shortly."
         ) from exc
+
+    if cache_key is not None:
+        _cache_set(cache_key, validated, ttl, time.monotonic())
+    return validated
 
 
 def _clean_question(question: Any) -> str:
@@ -357,7 +438,9 @@ def _downgrade_ungrounded_insights(
         return analysis
 
     citation_pattern = re.compile(
-        r"(?<![A-Za-z0-9_-])(" + "|".join(re.escape(value) for value in ids) + r")(?![A-Za-z0-9_-])",
+        r"(?<![A-Za-z0-9_-])("
+        + "|".join(re.escape(value) for value in ids)
+        + r")(?![A-Za-z0-9_-])",
         flags=re.IGNORECASE,
     )
     for insight in analysis.insights:
@@ -386,7 +469,9 @@ def run_evidence_analysis(
 ) -> dict[str, Any]:
     """Analyze records with one structured GenAI call."""
     clean_records = _valid_records(records)
-    records_text, was_truncated = format_records_for_prompt(clean_records, max_chars=MAX_PROMPT_CHARS)
+    records_text, was_truncated = format_records_for_prompt(
+        clean_records, max_chars=MAX_PROMPT_CHARS
+    )
     if not records_text.strip():
         raise ValueError("No readable record content was provided for analysis.")
 
@@ -481,9 +566,7 @@ RECORDS_END
     result = _invoke_structured(ChallengeResponse, prompt, temperature=0.25, llm=llm)
 
     target_id = (
-        str(target_insight.get("id") or "").strip()
-        if isinstance(target_insight, dict)
-        else ""
+        str(target_insight.get("id") or "").strip() if isinstance(target_insight, dict) else ""
     )
     if target_id and result.updated_insight is not None:
         result.updated_insight.id = target_id

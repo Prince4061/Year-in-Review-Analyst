@@ -10,7 +10,9 @@ import pytest
 from services import ai_engine
 
 
-def _analysis_result(*, evidence: list[str] | None = None, confidence: str = "High") -> ai_engine.AnalysisResult:
+def _analysis_result(
+    *, evidence: list[str] | None = None, confidence: str = "High"
+) -> ai_engine.AnalysisResult:
     return ai_engine.AnalysisResult(
         summary="A grounded summary.",
         insights=[
@@ -28,7 +30,9 @@ def _analysis_result(*, evidence: list[str] | None = None, confidence: str = "Hi
     )
 
 
-def _challenge_result(*, updated: ai_engine.InsightItem | None = None) -> ai_engine.ChallengeResponse:
+def _challenge_result(
+    *, updated: ai_engine.InsightItem | None = None
+) -> ai_engine.ChallengeResponse:
     return ai_engine.ChallengeResponse(
         answer="The evidence points to February.",
         citations=["REC-001"],
@@ -147,7 +151,9 @@ def test_chat_uses_one_structured_call(monkeypatch, sample_records):
     assert result["citations"] == ["REC-001"]
 
 
-def test_chat_preserves_target_id_and_clears_updated_insight_without_target(monkeypatch, sample_records):
+def test_chat_preserves_target_id_and_clears_updated_insight_without_target(
+    monkeypatch, sample_records
+):
     updated = ai_engine.InsightItem(
         id="MODEL-PICKED-ID",
         category="Pattern",
@@ -190,7 +196,10 @@ def test_chat_compacts_insights_and_bounds_history(monkeypatch, sample_records):
         }
     ]
     history = [
-        {"role": "user" if index % 2 == 0 else "assistant", "content": f"turn-{index} " + "H" * 5_000}
+        {
+            "role": "user" if index % 2 == 0 else "assistant",
+            "content": f"turn-{index} " + "H" * 5_000,
+        }
         for index in range(20)
     ]
 
@@ -335,7 +344,9 @@ def test_export_makes_two_parallel_calls_and_keeps_private_data_out_of_story_pro
 
     assert len(calls) == 2
     plan_prompt = next(call["prompt"] for call in calls if call["model"] is ai_engine.NextYearPlan)
-    story_prompt = next(call["prompt"] for call in calls if call["model"] is ai_engine.ShareableStory)
+    story_prompt = next(
+        call["prompt"] for call in calls if call["model"] is ai_engine.ShareableStory
+    )
 
     # The plan is for the user, so it may use all insights.
     assert "INS-DIRECT-PRIVATE" in plan_prompt
@@ -427,3 +438,57 @@ def test_model_clients_are_reused_for_the_same_settings(monkeypatch):
 
     assert first is second
     assert first is not other_temperature
+
+
+def _install_counting_model(monkeypatch, result: ai_engine.AnalysisResult):
+    calls: list[str] = []
+
+    class StructuredModel:
+        def invoke(self, prompt: str):
+            calls.append(prompt)
+            return result
+
+    class FakeLLM:
+        def with_structured_output(self, _schema):
+            return StructuredModel()
+
+    monkeypatch.setattr(ai_engine, "_build_llm", lambda *_args, **_kwargs: FakeLLM())
+    return calls
+
+
+def test_identical_structured_requests_reuse_a_real_cached_response(monkeypatch):
+    monkeypatch.setenv("AI_RESPONSE_CACHE_TTL_SECONDS", "60")
+    calls = _install_counting_model(monkeypatch, _analysis_result())
+
+    first = ai_engine._invoke_structured(ai_engine.AnalysisResult, "same prompt", temperature=0.1)
+    second = ai_engine._invoke_structured(ai_engine.AnalysisResult, "same prompt", temperature=0.1)
+
+    assert len(calls) == 1
+    assert first.model_dump() == second.model_dump()
+    assert first is not second  # cached values are copied defensively
+
+
+def test_cache_key_changes_when_the_prompt_changes(monkeypatch):
+    monkeypatch.setenv("AI_RESPONSE_CACHE_TTL_SECONDS", "60")
+    calls = _install_counting_model(monkeypatch, _analysis_result())
+
+    ai_engine._invoke_structured(ai_engine.AnalysisResult, "first prompt", temperature=0.1)
+    ai_engine._invoke_structured(ai_engine.AnalysisResult, "second prompt", temperature=0.1)
+
+    assert len(calls) == 2
+
+
+def test_response_cache_can_be_disabled_and_cleared(monkeypatch):
+    calls = _install_counting_model(monkeypatch, _analysis_result())
+
+    monkeypatch.setenv("AI_RESPONSE_CACHE_TTL_SECONDS", "0")
+    ai_engine._invoke_structured(ai_engine.AnalysisResult, "prompt", temperature=0.1)
+    ai_engine._invoke_structured(ai_engine.AnalysisResult, "prompt", temperature=0.1)
+    assert len(calls) == 2
+
+    monkeypatch.setenv("AI_RESPONSE_CACHE_TTL_SECONDS", "60")
+    ai_engine.clear_model_cache()
+    ai_engine._invoke_structured(ai_engine.AnalysisResult, "prompt", temperature=0.1)
+    ai_engine.clear_model_cache()
+    ai_engine._invoke_structured(ai_engine.AnalysisResult, "prompt", temperature=0.1)
+    assert len(calls) == 4
