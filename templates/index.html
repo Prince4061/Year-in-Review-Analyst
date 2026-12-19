@@ -6,11 +6,11 @@
   <meta name="description" content="Turn a year of notes, logs, and exports into honest, evidence-backed reflection, an interactive challenge chat, a realistic next-year plan, and a privacy-filtered shareable story." />
   <meta name="theme-color" content="#0f172a" />
   <title>Year-in-Review Analyst — Evidence-Backed GenAI</title>
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
-  <script src="{{ url_for('static', filename='js/core.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/render.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v=asset_version) }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v=asset_version) }}" />
+  <script src="{{ url_for('static', filename='js/core.js', v=asset_version) }}" defer></script>
+  <script src="{{ url_for('static', filename='js/render.js', v=asset_version) }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v=asset_version) }}" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen antialiased lg:overflow-hidden">
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-slate-900 focus:shadow-lg">

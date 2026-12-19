@@ -101,6 +101,28 @@ def create_app() -> Flask:
     )
     app.json.sort_keys = False
 
+    # Cache-bust local assets whenever the deployed files change.
+    static_root = app.static_folder or "static"
+    versioned_assets = (
+        "styles.css",
+        "app.js",
+        "js/core.js",
+        "js/render.js",
+        "favicon.svg",
+    )
+    try:
+        asset_version = str(
+            int(
+                max(
+                    os.path.getmtime(os.path.join(static_root, name))
+                    for name in versioned_assets
+                    if os.path.exists(os.path.join(static_root, name))
+                )
+            )
+        )
+    except ValueError:
+        asset_version = "1"
+
     def unexpected_error():
         app.logger.exception("Unexpected API failure")
         return _json_error(_UNEXPECTED_ERROR, 500)
@@ -138,6 +160,9 @@ def create_app() -> Flask:
         # Analysis, chat, and story responses can contain personal data.
         if request.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        elif response.mimetype == "text/html":
+            # Always fetch the latest markup after a deployment.
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.errorhandler(RequestEntityTooLarge)
@@ -156,7 +181,7 @@ def create_app() -> Flask:
     @app.route("/", methods=["GET"])
     def index():
         """Render the single-page UI."""
-        return render_template("index.html")
+        return render_template("index.html", asset_version=asset_version)
 
     @app.route("/api/health", methods=["GET"])
     def health():

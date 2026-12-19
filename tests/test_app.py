@@ -75,9 +75,9 @@ def test_index_renders_semantic_accessible_html(client):
     assert 'aria-live="polite"' in html
     assert "Skip to main content" in html
     assert "Year-in-Review Analyst" in html
-    assert 'href="/static/styles.css"' in html
+    assert 'href="/static/styles.css?v=' in html
     for script in FRONTEND_SCRIPTS:
-        assert f'src="{script}" defer' in html
+        assert f'src="{script}?v=' in html
     assert "DeepAgents" not in html
     assert "cdn.tailwindcss.com" not in html
 
@@ -175,9 +175,9 @@ def test_hsts_is_only_sent_over_https(client):
     assert "max-age=31536000" in https_response.headers["Strict-Transport-Security"]
 
 
-def test_api_responses_are_not_cached(client):
-    response = client.get("/api/health")
-    assert response.headers["Cache-Control"] == "no-store"
+def test_api_and_html_responses_are_not_cached(client):
+    assert client.get("/api/health").headers["Cache-Control"] == "no-store"
+    assert client.get("/").headers["Cache-Control"] == "no-store"
 
 
 def test_missing_api_route_returns_json(client):
