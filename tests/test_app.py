@@ -43,6 +43,17 @@ def _post_records(client, records):
     return client.post("/api/analyze", json={"records": records})
 
 
+FRONTEND_SCRIPTS = (
+    "/static/js/core.js",
+    "/static/js/render.js",
+    "/static/app.js",
+)
+
+
+def _frontend_js(client) -> str:
+    return "\n".join(client.get(path).get_data(as_text=True) for path in FRONTEND_SCRIPTS)
+
+
 # ---------------------------------------------------------------------------
 # Public pages and assets
 # ---------------------------------------------------------------------------
@@ -65,7 +76,8 @@ def test_index_renders_semantic_accessible_html(client):
     assert "Skip to main content" in html
     assert "Year-in-Review Analyst" in html
     assert 'href="/static/styles.css"' in html
-    assert 'src="/static/app.js" defer' in html
+    for script in FRONTEND_SCRIPTS:
+        assert f'src="{script}" defer' in html
     assert "DeepAgents" not in html
     assert "cdn.tailwindcss.com" not in html
 
@@ -91,18 +103,19 @@ def test_index_ids_are_unique_and_aria_references_resolve(client):
 
 
 def test_static_assets_are_served_locally(client):
-    js = client.get("/static/app.js")
     css = client.get("/static/styles.css")
 
-    assert js.status_code == 200
+    for script in FRONTEND_SCRIPTS:
+        js = client.get(script)
+        assert js.status_code == 200
+        assert "javascript" in js.content_type
     assert css.status_code == 200
-    assert "javascript" in js.content_type
     assert "css" in css.content_type
     assert len(css.get_data()) > 10_000
 
 
 def test_frontend_uses_text_only_rendering(client):
-    script = client.get("/static/app.js").get_data(as_text=True)
+    script = _frontend_js(client)
 
     assert "innerHTML" not in script
     assert "textContent" in script
@@ -110,11 +123,13 @@ def test_frontend_uses_text_only_rendering(client):
 
 
 def test_frontend_handles_reduced_motion_and_loading_states(client):
-    script = client.get("/static/app.js").get_data(as_text=True)
+    script = _frontend_js(client)
     markup = client.get("/").get_data(as_text=True)
 
     assert "prefers-reduced-motion" in script
     assert "aria-busy" in script
+    assert "sessionStorage" in script
+    assert "restoreSession" in script
     assert 'aria-busy="false"' in markup
     assert 'role="log"' in markup
 
@@ -553,7 +568,7 @@ def test_flask_debug_defaults_to_off(monkeypatch):
 
 def test_templates_do_not_claim_the_removed_framework(client):
     markup = client.get("/").get_data(as_text=True)
-    script = client.get("/static/app.js").get_data(as_text=True)
+    script = _frontend_js(client)
 
     assert "DeepAgents" not in markup
     assert "deep_agent" not in script.lower()

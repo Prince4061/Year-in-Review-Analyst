@@ -104,6 +104,9 @@ year-in-review-analyst/
 │   └── index.html
 ├── static/
 │   ├── app.js
+│   ├── js/
+│   │   ├── core.js
+│   │   └── render.js
 │   ├── styles.css
 │   └── favicon.svg
 ├── assets/

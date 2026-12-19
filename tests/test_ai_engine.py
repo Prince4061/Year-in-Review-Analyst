@@ -97,10 +97,10 @@ def test_analysis_downgrades_confidence_without_a_known_citation(monkeypatch, sa
     assert "Backend grounding check" in result["insights"][0]["evidence_note"]
 
 
-def test_analysis_accepts_case_insensitive_known_citations(monkeypatch, sample_records):
+def test_analysis_accepts_format_tolerant_known_citations(monkeypatch, sample_records):
     _install_fake_structured(
         monkeypatch,
-        lambda model, prompt: _analysis_result(evidence=["rec-001: deep work"]),
+        lambda model, prompt: _analysis_result(evidence=["[rec 001]: deep work"]),
     )
 
     result = ai_engine.run_evidence_analysis(sample_records)

@@ -35,7 +35,10 @@ The shareable story has a hard backend privacy boundary: private records are rem
 ├── templates/
 │   └── index.html               # Semantic, accessible single-page UI
 ├── static/
-│   ├── app.js                   # XSS-safe frontend state and interactions
+│   ├── app.js                   # Event wiring and application entry point
+│   ├── js/
+│   │   ├── core.js              # Shared state, API helper, status and session storage
+│   │   └── render.js            # XSS-safe records, analysis, chat and export rendering
 │   ├── styles.css               # Locally compiled Tailwind CSS (no CDN)
 │   └── favicon.svg
 ├── assets/tailwind.css          # Source for the compiled stylesheet
@@ -93,7 +96,9 @@ A live browser smoke test was also run against the local server for the full flo
 - Strict CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and cross-origin isolation headers are set centrally.
 - API responses containing personal data use `Cache-Control: no-store`.
 - Frontend rendering uses `createElement` + `textContent`; there is no raw HTML insertion from model output.
-- The app has no database and does not persist user records. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
+- Evidence grounding uses format-tolerant alphanumeric token matching (`REC-004`, `rec 004`, `REC_004` all match), so citation verification does not depend on brittle punctuation regexes.
+- Records, insights, and chat history are preserved across a page refresh in tab-scoped `sessionStorage`; they are cleared when the tab closes or **Clear All** is used.
+- There is no server-side database; only the browser tab holds the session snapshot. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
 
 ## Accessibility
 

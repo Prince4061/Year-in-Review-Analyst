@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any, Literal, TypeVar
@@ -345,6 +344,43 @@ def _known_ids(records: list[dict[str, Any]]) -> list[str]:
     return ids
 
 
+def _identifier_tokens(value: str) -> list[str]:
+    """Split text into lowercase alphanumeric runs without using a regex."""
+    tokens: list[str] = []
+    current: list[str] = []
+    for character in value:
+        if character.isalnum():
+            current.append(character.casefold())
+        elif current:
+            tokens.append("".join(current))
+            current = []
+    if current:
+        tokens.append("".join(current))
+    return tokens
+
+
+def _mentions_known_identifier(evidence: list[str], identifiers: set[str]) -> bool:
+    """Match IDs while tolerating case, spaces, dashes, underscores or brackets.
+
+    Examples that all match ``REC-004``: ``REC-004``, ``rec 004``, ``REC_004``.
+    Nearby longer IDs such as ``REC-0042`` do not match. Matching contiguous
+    alphanumeric tokens avoids brittle punctuation-specific regexes.
+    """
+    evidence_tokens = _identifier_tokens(" ".join(evidence))
+    if not evidence_tokens or not identifiers:
+        return False
+    longest = max(len(identifier) for identifier in identifiers)
+    for start in range(len(evidence_tokens)):
+        joined = ""
+        for end in range(start, len(evidence_tokens)):
+            joined += evidence_tokens[end]
+            if joined in identifiers:
+                return True
+            if len(joined) >= longest:
+                break
+    return False
+
+
 def _downgrade_ungrounded_insights(
     analysis: AnalysisResult,
     records: list[dict[str, Any]],
@@ -354,15 +390,13 @@ def _downgrade_ungrounded_insights(
     if not ids:
         return analysis
 
-    citation_pattern = re.compile(
-        r"(?<![A-Za-z0-9_-])("
-        + "|".join(re.escape(value) for value in ids)
-        + r")(?![A-Za-z0-9_-])",
-        flags=re.IGNORECASE,
-    )
+    identifier_keys = {"".join(_identifier_tokens(identifier)) for identifier in ids}
+    identifier_keys.discard("")
     for insight in analysis.insights:
-        evidence_text = " ".join(insight.evidence)
-        if citation_pattern.search(evidence_text) or insight.confidence == "Thin":
+        if (
+            _mentions_known_identifier(insight.evidence, identifier_keys)
+            or insight.confidence == "Thin"
+        ):
             continue
         insight.confidence = "Thin"
         note = (
