@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import timedelta
 from typing import Any
@@ -31,6 +32,8 @@ from services.parser import (
 )
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 _CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
@@ -67,7 +70,9 @@ def _text_field(payload: dict[str, Any], key: str) -> str:
     return value.strip()
 
 
-def _list_field(payload: dict[str, Any], key: str, *, max_items: int = 500) -> list[Any]:
+def _list_field(
+    payload: dict[str, Any], key: str, *, max_items: int = 500
+) -> list[Any]:
     value = payload.get(key)
     if value is None:
         return []
@@ -91,7 +96,6 @@ def _env_flag(name: str, default: bool = False) -> bool:
 
 
 def create_app() -> Flask:
-    """Build the Flask application with validated routes and security headers."""
     app = Flask(__name__)
     app.config.update(
         MAX_CONTENT_LENGTH=MAX_FILE_BYTES,
@@ -155,23 +159,19 @@ def create_app() -> Flask:
 
     @app.route("/", methods=["GET"])
     def index():
-        """Render the single-page UI."""
         return render_template("index.html")
 
     @app.route("/api/health", methods=["GET"])
     def health():
-        """Liveness probe for local checks and Render."""
         return jsonify({"status": "ok"})
 
     @app.route("/api/sample", methods=["GET"])
     def sample_data():
-        """Return the demo dataset with public and private records."""
         records = get_sample_year_data()
         return jsonify({"records": records, "count": len(records)})
 
     @app.route("/api/parse", methods=["POST"])
     def parse_input():
-        """Parse uploads and pasted notes into unique, normalized records."""
         warnings: list[str] = []
         records: list[dict[str, Any]] = []
 
@@ -194,7 +194,9 @@ def create_app() -> Flask:
 
                     raw_bytes = upload.read(MAX_FILE_BYTES + 1)
                     if len(raw_bytes) > MAX_FILE_BYTES:
-                        raise ValueError(f"File '{filename}' exceeds the 2MB maximum size limit.")
+                        raise ValueError(
+                            f"File '{filename}' exceeds the 2MB maximum size limit."
+                        )
                     if not raw_bytes:
                         warnings.append(f"Skipped empty file '{filename}'.")
                         continue
@@ -262,12 +264,13 @@ def create_app() -> Flask:
 
     @app.route("/api/analyze", methods=["POST"])
     def analyze():
-        """Run evidence-backed analysis on normalized records."""
         try:
             body = _json_object()
             records = records_from(body)
             if not records:
-                return _json_error("Add or load at least one record before analyzing.", 400)
+                return _json_error(
+                    "Add or load at least one record before analyzing.", 400
+                )
             return jsonify(run_evidence_analysis(records))
         except ValueError as exc:
             return _json_error(str(exc), 400)
@@ -278,7 +281,6 @@ def create_app() -> Flask:
 
     @app.route("/api/chat", methods=["POST"])
     def chat():
-        """Answer a grounded question or reshape one target insight."""
         try:
             body = _json_object()
             records = records_from(body)
@@ -290,7 +292,9 @@ def create_app() -> Flask:
                 raise ValueError("Field 'target_insight' must be an object or null.")
 
             if not records:
-                return _json_error("Load your year records before asking questions.", 400)
+                return _json_error(
+                    "Load your year records before asking questions.", 400
+                )
             if not question:
                 return _json_error("Please enter a question or challenge note.", 400)
 
@@ -312,7 +316,6 @@ def create_app() -> Flask:
 
     @app.route("/api/export", methods=["POST"])
     def export():
-        """Generate the private next-year plan and the public-only story."""
         try:
             body = _json_object()
             records = records_from(body)

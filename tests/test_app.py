@@ -295,7 +295,10 @@ def test_api_parse_rejects_non_object_json(client):
 
 def test_api_parse_rejects_too_many_files(client):
     payload = MultiDict(
-        [("files", (io.BytesIO(b"note"), f"notes-{index}.txt")) for index in range(21)]
+        [
+            ("files", (io.BytesIO(b"note"), f"notes-{index}.txt"))
+            for index in range(21)
+        ]
     )
     response = client.post("/api/parse", data=payload, content_type="multipart/form-data")
 

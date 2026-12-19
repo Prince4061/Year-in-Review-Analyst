@@ -37,11 +37,15 @@ def is_truthy(value: Any) -> bool:
     """Safely interpret boolean-like values such as ``private`` flags."""
     if isinstance(value, bool):
         return value
-    if isinstance(value, int | float):
+    if isinstance(value, (int, float)):
         return value != 0
     if isinstance(value, str):
         return value.strip().lower() in {"true", "1", "yes", "private", "y"}
     return False
+
+
+# Backwards-compatible private alias for callers of the original module.
+_is_truthy = is_truthy
 
 
 def _clean_label(value: Any, fallback: str) -> str:
@@ -93,9 +97,7 @@ def ensure_unique_record_ids(records: list[dict[str, Any]]) -> list[dict[str, An
     return unique
 
 
-def parse_csv(
-    text: str, source_name: str = "upload.csv", start_index: int = 1
-) -> list[dict[str, Any]]:
+def parse_csv(text: str, source_name: str = "upload.csv", start_index: int = 1) -> list[dict[str, Any]]:
     """Parse CSV text into normalized records."""
     records: list[dict[str, Any]] = []
     cleaned = text.strip()
@@ -134,16 +136,12 @@ def parse_csv(
             records.append(_make_record(record_id, source_name, " | ".join(parts), is_private))
             idx += 1
     except csv.Error as exc:
-        raise ValueError(
-            f"Could not parse CSV file '{source_name}'. Check its formatting."
-        ) from exc
+        raise ValueError(f"Could not parse CSV file '{source_name}'. Check its formatting.") from exc
 
     return ensure_unique_record_ids(records)
 
 
-def parse_json(
-    text: str, source_name: str = "upload.json", start_index: int = 1
-) -> list[dict[str, Any]]:
+def parse_json(text: str, source_name: str = "upload.json", start_index: int = 1) -> list[dict[str, Any]]:
     """Parse JSON text (array or object) into normalized records."""
     cleaned = text.strip()
     if not cleaned:
@@ -180,9 +178,7 @@ def parse_json(
                 filtered = {
                     k: v for k, v in item.items() if k.lower() not in {"id", "source", "private"}
                 }
-                content = " | ".join(
-                    f"{k}: {v}" for k, v in filtered.items() if v not in (None, "")
-                )
+                content = " | ".join(f"{k}: {v}" for k, v in filtered.items() if v not in (None, ""))
         else:
             is_private = False
             record_id = f"REC-{idx:03d}"
@@ -196,20 +192,14 @@ def parse_json(
     return ensure_unique_record_ids(records)
 
 
-def parse_text(
-    text: str, source_name: str = "pasted_notes.txt", start_index: int = 1
-) -> list[dict[str, Any]]:
+def parse_text(text: str, source_name: str = "pasted_notes.txt", start_index: int = 1) -> list[dict[str, Any]]:
     """Parse plain text or markdown notes into normalized paragraph/entry records."""
     cleaned = text.replace("\r\n", "\n").strip()
     if not cleaned:
         return []
 
     # Split on blank lines or markdown horizontal rules
-    chunks = [
-        chunk.strip()
-        for chunk in re.split(r"\n\s*\n+|^\s*---+\s*$", cleaned, flags=re.MULTILINE)
-        if chunk.strip()
-    ]
+    chunks = [chunk.strip() for chunk in re.split(r"\n\s*\n+|^\s*---+\s*$", cleaned, flags=re.MULTILINE) if chunk.strip()]
 
     # If everything is one block with multiple lines, split non-empty lines when there are >= 3 lines
     if len(chunks) == 1:

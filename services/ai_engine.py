@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any, Literal, TypeVar
 
@@ -165,13 +166,6 @@ class ShareableStory(BaseModel):
     )
 
 
-class ExportBundle(BaseModel):
-    """One structured response containing both export deliverables."""
-
-    plan: NextYearPlan
-    story: ShareableStory
-
-
 # ---------------------------------------------------------------------------
 # Model helpers
 # ---------------------------------------------------------------------------
@@ -237,7 +231,9 @@ def _clip(text: str, limit: int) -> str:
 def _compact_insight(item: dict[str, Any]) -> dict[str, Any]:
     """Keep only fields needed by a specialist, reducing prompt tokens."""
     return {
-        key: item[key] for key in _INSIGHT_FIELDS if key in item and item[key] not in (None, "", [])
+        key: item[key]
+        for key in _INSIGHT_FIELDS
+        if key in item and item[key] not in (None, "", [])
     }
 
 
@@ -361,9 +357,7 @@ def _downgrade_ungrounded_insights(
         return analysis
 
     citation_pattern = re.compile(
-        r"(?<![A-Za-z0-9_-])("
-        + "|".join(re.escape(value) for value in ids)
-        + r")(?![A-Za-z0-9_-])",
+        r"(?<![A-Za-z0-9_-])(" + "|".join(re.escape(value) for value in ids) + r")(?![A-Za-z0-9_-])",
         flags=re.IGNORECASE,
     )
     for insight in analysis.insights:
@@ -392,9 +386,7 @@ def run_evidence_analysis(
 ) -> dict[str, Any]:
     """Analyze records with one structured GenAI call."""
     clean_records = _valid_records(records)
-    records_text, was_truncated = format_records_for_prompt(
-        clean_records, max_chars=MAX_PROMPT_CHARS
-    )
+    records_text, was_truncated = format_records_for_prompt(clean_records, max_chars=MAX_PROMPT_CHARS)
     if not records_text.strip():
         raise ValueError("No readable record content was provided for analysis.")
 
@@ -489,7 +481,9 @@ RECORDS_END
     result = _invoke_structured(ChallengeResponse, prompt, temperature=0.25, llm=llm)
 
     target_id = (
-        str(target_insight.get("id") or "").strip() if isinstance(target_insight, dict) else ""
+        str(target_insight.get("id") or "").strip()
+        if isinstance(target_insight, dict)
+        else ""
     )
     if target_id and result.updated_insight is not None:
         result.updated_insight.id = target_id
@@ -527,18 +521,14 @@ INSIGHTS:
 """
 
 
-def _export_prompt(public_records_text: str, public_insights_text: str) -> str:
-    return f"""You are the `plan-story-writer` specialist for Year-in-Review Analyst.
+def _story_prompt(public_records_text: str, public_insights_text: str) -> str:
+    return f"""You are the `plan-story-writer` specialist, Shareable Story mode, for Year-in-Review Analyst.
 
 {_UNTRUSTED_DATA_GUARD}
 
-Produce BOTH deliverables in one response, using ONLY the public records and public insights
-supplied below:
-1. `plan`: a realistic Next-Year Action Plan with a one-line theme, 3-5 Stop Doing items,
-   3-5 Keep Doing items, and realistic Q1-Q4 milestones (focus + milestone).
-2. `story`: a warm, honest, concise Year-in-Review story in clean Markdown for peers, a mentor,
-   or a team, with a short heading, highlights, turning points, lessons learned, and a
-   forward-looking closing.
+Write a warm, honest, concise Year-in-Review story in clean Markdown for peers, a mentor,
+or a team. Include a short heading, highlights, turning points, honest lessons learned,
+and a forward-looking closing.
 
 STRICT PRIVACY RULES:
 - Use ONLY the public records and public insights supplied below.
@@ -561,12 +551,10 @@ def run_export_plan_and_story(
     *,
     llm: Any | None = None,
 ) -> dict[str, Any]:
-    """Generate both export deliverables with ONE public-only GenAI call.
+    """Generate the plan and public story with at most two parallel GenAI calls.
 
-    Private records and private-citing insights are removed before the prompt is
-    built, so neither the plan nor the story can use sensitive content. If no
-    public evidence exists, the plan is generated privately from all insights and
-    an honest story fallback is returned without wasting a second model call.
+    The plan may use all insights (it is for the user). The story receives only
+    backend-filtered public records and public insights.
     """
     clean_records = _valid_records(records)
     clean_insights = insights if isinstance(insights, list) else []
@@ -582,39 +570,46 @@ def run_export_plan_and_story(
         private_record_ids=private_record_ids,
     )
 
+    public_records_text, _ = format_records_for_prompt(
+        public_records,
+        max_chars=MAX_STORY_RECORD_CHARS,
+    )
+    full_insights_text = _insights_block(
+        clean_insights,
+        max_chars=MAX_PLAN_INSIGHT_CHARS,
+    )
     public_insights_text = _insights_block(
         public_insights,
         max_chars=MAX_STORY_INSIGHT_CHARS,
     )
-    if public_records or public_insights:
-        public_records_text, _ = format_records_for_prompt(
-            public_records,
-            max_chars=MAX_STORY_RECORD_CHARS,
-        )
-        bundle = _invoke_structured(
-            ExportBundle,
-            _export_prompt(public_records_text, public_insights_text),
-            temperature=0.35,
-            llm=llm,
-        )
-        plan = bundle.plan.model_dump()
-        story = bundle.story.model_dump()
-    else:
-        # Only the personal plan is generated here; it never enters shareable output.
-        full_insights_text = _insights_block(clean_insights, max_chars=MAX_PLAN_INSIGHT_CHARS)
-        plan = _invoke_structured(
-            NextYearPlan,
-            _plan_prompt(full_insights_text, summary),
-            temperature=0.35,
-            llm=llm,
-        ).model_dump()
-        story = ShareableStory(
-            title="Year in Review",
-            markdown=(
-                "No records or insights are currently marked shareable. "
-                "Add public entries or unmark a private item to build your story."
-            ),
-        ).model_dump()
+
+    plan_prompt = _plan_prompt(full_insights_text, summary)
+    can_write_story = bool(public_records or public_insights)
+    story_prompt = (
+        _story_prompt(public_records_text, public_insights_text) if can_write_story else ""
+    )
+
+    def generate_plan() -> NextYearPlan:
+        return _invoke_structured(NextYearPlan, plan_prompt, temperature=0.35, llm=llm)
+
+    def generate_story() -> ShareableStory:
+        return _invoke_structured(ShareableStory, story_prompt, temperature=0.35, llm=llm)
+
+    # Plan and story are independent, so overlap their network latency.
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="year-review-export") as pool:
+        plan_future = pool.submit(generate_plan)
+        story_future = pool.submit(generate_story) if can_write_story else None
+        plan = plan_future.result().model_dump()
+        if story_future is not None:
+            story = story_future.result().model_dump()
+        else:
+            story = ShareableStory(
+                title="Year in Review",
+                markdown=(
+                    "No records or insights are currently marked shareable. "
+                    "Add public entries or unmark a private item to build your story."
+                ),
+            ).model_dump()
 
     return {
         "plan": plan,

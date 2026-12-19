@@ -122,7 +122,7 @@
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-slate-800">Parsed Records &amp; Privacy Boundaries</h3>
-          <span class="text-xs text-slate-500">Toggle <strong>Private</strong> to exclude sensitive items from the generated plan and shareable story.</span>
+          <span class="text-xs text-slate-500">Toggle <strong>Private</strong> to exclude sensitive items from the shareable story.</span>
         </div>
         <div id="records-container" role="list" aria-label="Parsed records and privacy controls" tabindex="0" class="border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-80 overflow-y-auto bg-white">
           <p id="records-empty" role="listitem" class="p-6 text-sm text-slate-500 text-center">
@@ -227,7 +227,7 @@
         <div>
           <h2 id="heading-export" tabindex="-1" class="text-lg font-bold text-slate-900">4. Next-Year Plan &amp; Shareable Story</h2>
           <p class="text-sm text-slate-600 mt-0.5">
-            The backend removes every <code>private: true</code> record and any insight citing one before calling <code>plan-story-writer</code> for both outputs.
+            The backend removes every <code>private: true</code> record and any insight citing one before calling <code>plan-story-writer</code> for the shareable story.
           </p>
         </div>
         <button type="button" id="btn-export" class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition">

@@ -18,12 +18,12 @@ The orchestrator is deterministic Python routing. Each specialist role still use
 Flask API
   ├─ evidence-analyst   → one structured GenAI call
   ├─ challenge-coach    → one structured GenAI call
-  └─ plan-story-writer  → one public-only call returning plan + story
+  └─ plan-story-writer  → plan call + public-only story call (run in parallel)
 ```
 
-This is a deliberate efficiency improvement over the first version, which used LangChain DeepAgents to route each request through an additional LLM tool-selection round-trip. Each specialist now makes one structured GenAI call, export returns both deliverables in one call, dependencies are reduced, and prompts stay compact and bounded. See `services/ai_engine.py` for the implementation.
+This is a deliberate efficiency improvement over the first version, which used LangChain DeepAgents to route each request through an additional LLM tool-selection round-trip. The specialist boundaries and outputs are unchanged, but every request now uses one fewer model call (two fewer for export), imports fewer dependencies, and keeps prompts compact and bounded. See `services/ai_engine.py` for the implementation.
 
-The plan and shareable story share a hard backend privacy boundary: private records are removed first, and any insight marked private or citing a private record ID is removed before the export prompt is built. Both outputs therefore use the same public-only evidence. If nothing is shareable, an honest fallback is returned and the personal plan is generated privately without a second shareable-story call.
+The shareable story has a hard backend privacy boundary: private records are removed first, and any insight that is marked private or cites a private record ID is removed before the story prompt is built. If nothing is shareable, the app returns an honest fallback instead of calling the model.
 
 ## Project Structure
 
@@ -42,9 +42,6 @@ The plan and shareable story share a hard backend privacy boundary: private reco
 ├── tests/                       # 90 pytest tests (parser, engine, API, security, markup)
 ├── sample_data/
 ├── requirements.txt
-├── requirements-dev.txt         # runtime requirements + Ruff
-├── pyproject.toml               # Ruff and pytest settings
-├── .github/workflows/ci.yml     # lint + tests on pushes and pull requests
 ├── render.yaml
 └── Procfile
 ```
@@ -76,9 +73,7 @@ python -m pytest -q
 python -m ruff check app.py services tests
 ```
 
-For local development tooling use `pip install -r requirements-dev.txt`. The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, single-call export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
-
-The same checks run in GitHub Actions via `.github/workflows/ci.yml`.
+The suite mocks the GenAI boundary, so it is fast and does not spend API credits. It covers parser edge cases, privacy filtering, prompt budgets, specialist call counts, parallel export, structured-output error handling, API validation, upload limits, security headers, CSP, and accessible markup.
 
 A live browser smoke test was also run against the local server for the full flow: sample load, analysis, chat, plan/story export, private-data exclusion, copy/download, keyboard focus retention, and axe accessibility checks.
 
@@ -93,7 +88,7 @@ A live browser smoke test was also run against the local server for the full flo
 - Strict CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and cross-origin isolation headers are set centrally.
 - API responses containing personal data use `Cache-Control: no-store`.
 - Frontend rendering uses `createElement` + `textContent`; there is no raw HTML insertion from model output.
-- The app has no database and does not persist user records or GenAI responses. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
+- The app has no database and does not persist user records. When you run analysis, chat, or export, the relevant text is sent to OpenAI for generation.
 
 ## Accessibility
 
@@ -106,12 +101,10 @@ A live browser smoke test was also run against the local server for the full flo
 
 ## Efficiency
 
-- One structured model call per specialist.
-- Export returns the plan and story in one public-only structured response instead of two model calls.
+- One structured model call per specialist; plan and story calls overlap with `ThreadPoolExecutor`.
 - Reusable `ChatOpenAI` clients per model/temperature.
 - Compact JSON in prompts, targeted prompt sections, and hard budgets on records, insights, history, and questions.
-- Privacy toggles update only the affected record row or insight card in the DOM instead of rebuilding the whole list.
-- Private-only exports make one honest private plan call and skip the story call instead of asking the model to invent a story from nothing.
+- Private-only exports skip the story call instead of asking the model to write from nothing.
 - Local compiled CSS and static assets replace the runtime Tailwind CDN.
 - Gunicorn uses a threaded worker so slow GenAI requests do not block every other browser request.
 

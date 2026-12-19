@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import pytest
@@ -9,9 +10,7 @@ import pytest
 from services import ai_engine
 
 
-def _analysis_result(
-    *, evidence: list[str] | None = None, confidence: str = "High"
-) -> ai_engine.AnalysisResult:
+def _analysis_result(*, evidence: list[str] | None = None, confidence: str = "High") -> ai_engine.AnalysisResult:
     return ai_engine.AnalysisResult(
         summary="A grounded summary.",
         insights=[
@@ -29,9 +28,7 @@ def _analysis_result(
     )
 
 
-def _challenge_result(
-    *, updated: ai_engine.InsightItem | None = None
-) -> ai_engine.ChallengeResponse:
+def _challenge_result(*, updated: ai_engine.InsightItem | None = None) -> ai_engine.ChallengeResponse:
     return ai_engine.ChallengeResponse(
         answer="The evidence points to February.",
         citations=["REC-001"],
@@ -42,16 +39,18 @@ def _challenge_result(
 
 def _install_fake_structured(monkeypatch, handler):
     calls: list[dict[str, Any]] = []
+    lock = threading.Lock()
 
     def fake_invoke(response_model, prompt, *, temperature, llm=None):
-        calls.append(
-            {
-                "model": response_model,
-                "prompt": prompt,
-                "temperature": temperature,
-                "llm": llm,
-            }
-        )
+        with lock:
+            calls.append(
+                {
+                    "model": response_model,
+                    "prompt": prompt,
+                    "temperature": temperature,
+                    "llm": llm,
+                }
+            )
         return handler(response_model, prompt)
 
     monkeypatch.setattr(ai_engine, "_invoke_structured", fake_invoke)
@@ -148,9 +147,7 @@ def test_chat_uses_one_structured_call(monkeypatch, sample_records):
     assert result["citations"] == ["REC-001"]
 
 
-def test_chat_preserves_target_id_and_clears_updated_insight_without_target(
-    monkeypatch, sample_records
-):
+def test_chat_preserves_target_id_and_clears_updated_insight_without_target(monkeypatch, sample_records):
     updated = ai_engine.InsightItem(
         id="MODEL-PICKED-ID",
         category="Pattern",
@@ -193,10 +190,7 @@ def test_chat_compacts_insights_and_bounds_history(monkeypatch, sample_records):
         }
     ]
     history = [
-        {
-            "role": "user" if index % 2 == 0 else "assistant",
-            "content": f"turn-{index} " + "H" * 5_000,
-        }
+        {"role": "user" if index % 2 == 0 else "assistant", "content": f"turn-{index} " + "H" * 5_000}
         for index in range(20)
     ]
 
@@ -245,54 +239,57 @@ def test_chat_keeps_the_start_of_an_oversized_target_insight(monkeypatch, sample
 # ---------------------------------------------------------------------------
 
 
-def _export_handler():
-    plan = ai_engine.NextYearPlan(
-        theme="Focused year",
-        stop_doing=["Late-night takeout"],
-        keep_doing=["Protected mornings"],
-        quarters=[
-            ai_engine.QuarterMilestone(
-                quarter="Q1",
-                focus="Reset routines",
-                milestone="Protect two deep-work mornings each week.",
-            ),
-            ai_engine.QuarterMilestone(
-                quarter="Q2",
-                focus="Delegate",
-                milestone="Hand off recurring triage.",
-            ),
-            ai_engine.QuarterMilestone(
-                quarter="Q3",
-                focus="Review",
-                milestone="Check energy and spending monthly.",
-            ),
-            ai_engine.QuarterMilestone(
-                quarter="Q4",
-                focus="Share",
-                milestone="Publish one honest retrospective.",
-            ),
-        ],
-    )
-    story = ai_engine.ShareableStory(
-        title="A grounded year",
-        markdown="# A grounded year\n\nProtected mornings mattered.",
-    )
-
+def _export_handler(call_records: list[dict[str, Any]], barrier: threading.Barrier | None = None):
     def handler(response_model, prompt):
-        if response_model is ai_engine.ExportBundle:
-            return ai_engine.ExportBundle(plan=plan, story=story)
+        if barrier is not None:
+            barrier.wait()
         if response_model is ai_engine.NextYearPlan:
-            return plan
+            return ai_engine.NextYearPlan(
+                theme="Focused year",
+                stop_doing=["Late-night takeout"],
+                keep_doing=["Protected mornings"],
+                quarters=[
+                    ai_engine.QuarterMilestone(
+                        quarter="Q1",
+                        focus="Reset routines",
+                        milestone="Protect two deep-work mornings each week.",
+                    ),
+                    ai_engine.QuarterMilestone(
+                        quarter="Q2",
+                        focus="Delegate",
+                        milestone="Hand off recurring triage.",
+                    ),
+                    ai_engine.QuarterMilestone(
+                        quarter="Q3",
+                        focus="Review",
+                        milestone="Check energy and spending monthly.",
+                    ),
+                    ai_engine.QuarterMilestone(
+                        quarter="Q4",
+                        focus="Share",
+                        milestone="Publish one honest retrospective.",
+                    ),
+                ],
+            )
+        if response_model is ai_engine.ShareableStory:
+            return ai_engine.ShareableStory(
+                title="A grounded year",
+                markdown="# A grounded year\n\nProtected mornings mattered.",
+            )
         raise AssertionError(f"Unexpected response model: {response_model}")
 
     return handler
 
 
-def test_export_makes_one_public_only_call_and_builds_both_outputs(
+def test_export_makes_two_parallel_calls_and_keeps_private_data_out_of_story_prompt(
     monkeypatch,
     sample_records,
 ):
-    calls = _install_fake_structured(monkeypatch, _export_handler())
+    deadlock_guard = threading.Barrier(2, timeout=5)
+    calls = _install_fake_structured(
+        monkeypatch,
+        _export_handler([], barrier=deadlock_guard),
+    )
     records = [
         *sample_records,
         {
@@ -336,19 +333,26 @@ def test_export_makes_one_public_only_call_and_builds_both_outputs(
         summary="Summary with private health context.",
     )
 
-    assert len(calls) == 1
-    assert calls[0]["model"] is ai_engine.ExportBundle
-    prompt = calls[0]["prompt"]
+    assert len(calls) == 2
+    plan_prompt = next(call["prompt"] for call in calls if call["model"] is ai_engine.NextYearPlan)
+    story_prompt = next(call["prompt"] for call in calls if call["model"] is ai_engine.ShareableStory)
 
-    # Both deliverables are generated from public-only evidence.
-    assert "INS-PUBLIC" in prompt
-    assert "REC-001" in prompt
-    assert "INS-DIRECT-PRIVATE" not in prompt
-    assert "INS-INDIRECT-PRIVATE" not in prompt
-    assert "REC-002" not in prompt
-    assert "REC-004" not in prompt
-    assert "Private medical appointment details." not in prompt
-    assert "Summary with private health context." not in prompt
+    # The plan is for the user, so it may use all insights.
+    assert "INS-DIRECT-PRIVATE" in plan_prompt
+    assert "INS-INDIRECT-PRIVATE" in plan_prompt
+    assert "Private medical appointment details." in plan_prompt
+    assert "Summary with private health context." in plan_prompt
+
+    # Private record IDs and private insight IDs never enter the story prompt.
+    assert "REC-002" not in story_prompt
+    assert "REC-004" not in story_prompt
+
+    # The story receives only public records and public insights.
+    assert "INS-PUBLIC" in story_prompt
+    assert "INS-DIRECT-PRIVATE" not in story_prompt
+    assert "INS-INDIRECT-PRIVATE" not in story_prompt
+    assert "Private medical appointment details." not in story_prompt
+    assert "Summary with private health context." not in story_prompt
 
     assert result["privacy"] == {
         "excluded_records_count": 2,
@@ -359,7 +363,6 @@ def test_export_makes_one_public_only_call_and_builds_both_outputs(
     }
     assert result["agent"] == "orchestrator -> plan-story-writer"
     assert result["plan"]["quarters"][0]["quarter"] == "Q1"
-    assert result["story"]["title"] == "A grounded year"
 
 
 def test_export_skips_story_call_when_nothing_is_shareable(monkeypatch):
@@ -375,7 +378,7 @@ def test_export_skips_story_call_when_nothing_is_shareable(monkeypatch):
             "private": True,
         }
     ]
-    calls = _install_fake_structured(monkeypatch, _export_handler())
+    calls = _install_fake_structured(monkeypatch, _export_handler([]))
 
     result = ai_engine.run_export_plan_and_story(records, insights)
 

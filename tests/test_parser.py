@@ -57,7 +57,10 @@ def test_parse_csv_keeps_custom_ids_and_privacy_flags():
 
 def test_parse_csv_deduplicates_ids_and_honors_string_booleans():
     csv_text = (
-        "id,note,private\nC1,First version,no\nC1,Second version,YES\n,Third version,private\n"
+        "id,note,private\n"
+        "C1,First version,no\n"
+        "C1,Second version,YES\n"
+        ",Third version,private\n"
     )
     records = parse_csv(csv_text, source_name="log.csv", start_index=5)
 
@@ -214,7 +217,8 @@ def test_filter_public_insights_blocks_indirect_and_case_insensitive_leaks():
 
 def test_format_records_respects_30k_char_budget():
     big_records = [
-        {"id": f"REC-{i:03d}", "source": "log.txt", "content": "A" * 1000} for i in range(1, 50)
+        {"id": f"REC-{i:03d}", "source": "log.txt", "content": "A" * 1000}
+        for i in range(1, 50)
     ]
     formatted, truncated = format_records_for_prompt(big_records, max_chars=MAX_PROMPT_CHARS)
 
