@@ -1,0 +1,10 @@
+id,date,category,note,private
+CSV-001,2026-01-08,Work,Launched internal dashboard v1 after 3 late-night sprints; team adopted it immediately,false
+CSV-002,2026-02-12,Expenses,Takeout and food delivery jumped to $580 this month due to back-to-back deadline weeks,false
+CSV-003,2026-03-04,Health,Annual checkup showed mild vitamin D deficiency and elevated stress from 5-hour sleep nights,true
+CSV-004,2026-04-18,Habits,Started 30-minute morning walk 4 days a week; energy improved noticeably during standups,false
+CSV-005,2026-05-22,Finance,Paid unexpected $1850 home appliance replacement from emergency savings fund,true
+CSV-006,2026-08-29,Work,Cut weekly status meetings from 18 hours down to 9 hours by switching to async updates,false
+CSV-007,2026-09-14,Expenses,Grocery meal-prep dropped takeout spending to $210 in September,false
+CSV-008,2026-10-19,Community,Hosted my first local AI workshop for 25 students and got strong positive feedback,false
+CSV-009,2026-11-26,Work,Completed GenAI multi-agent prototype ahead of schedule using protected deep-work mornings,false

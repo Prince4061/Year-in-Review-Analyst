@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "id": "JSON-001",
+      "source": "projects_learning_2026.json",
+      "content": "2026-03-15: Completed Python + LangChain fundamentals course and built a working chatbot in one weekend.",
+      "private": false
+    },
+    {
+      "id": "JSON-002",
+      "source": "projects_learning_2026.json",
+      "content": "2026-05-10: Tough 1:1 conversation with manager about unclear Q2 priorities; felt anxious for several days afterward.",
+      "private": true
+    },
+    {
+      "id": "JSON-003",
+      "source": "projects_learning_2026.json",
+      "content": "2026-10-04: Shipped automated weekly reporting tool — saved the team ~4 hours every Friday.",
+      "private": false
+    },
+    {
+      "id": "JSON-004",
+      "source": "projects_learning_2026.json",
+      "content": "2026-11-12: Started learning multi-agent workflows with DeepAgents. Still unsure whether Q4 reading goals stayed on track (no reading logs).",
+      "private": false
+    }
+  ]
+}
